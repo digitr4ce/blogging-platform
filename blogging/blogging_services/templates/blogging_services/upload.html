@@ -1,0 +1,83 @@
+{% extends "blogging_services/_base.html" %}
+
+{% block content %}
+<h2>Standard Library Image Inspector</h2>
+
+<div x-data="{
+    previewUrl: null,
+    fileName: '',
+    fileSizeKB: null,
+    isDragging: false,
+    
+    handleFile(file) {
+        if (!file) return;
+        this.fileName = file.name;
+        this.fileSizeKB = (file.size / 1024).toFixed(1);
+        this.previewUrl = URL.createObjectURL(file);
+    },
+    
+    clear() {
+        this.previewUrl = null;
+        this.fileName = '';
+        this.fileSizeKB = null;
+        this.$refs.fileInput.value = '';
+        document.getElementById('result').innerHTML = '';
+    }
+}">
+
+    <form hx-post="{% url 'inspect_image' %}"
+          hx-encoding="multipart/form-data"
+          hx-target="#result"
+          hx-swap="innerHTML"
+          hx-indicator="#loading">
+
+        <div @dragover.prevent="isDragging = true"
+             @dragleave.prevent="isDragging = false"
+             @drop.prevent="
+                 isDragging = false;
+                 if ($event.dataTransfer.files.length) {
+                     $refs.fileInput.files = $event.dataTransfer.files;
+                     handleFile($event.dataTransfer.files[0]);
+                 }
+             "
+             :style="isDragging ? 'border-color: #2563eb; background: #eff6ff;' : 'border-color: #cbd5e1; background: #f8fafc;'"
+             style="border: 2px dashed; padding: 24px; border-radius: 8px; text-align: center; transition: all 0.2s;">
+
+            <input type="file"
+                   name="image"
+                   id="image-upload"
+                   accept="image/*"
+                   x-ref="fileInput"
+                   required
+                   style="display: none;"
+                   @change="handleFile($event.target.files[0])">
+
+            <p style="margin: 0 0 8px 0;">Drag and drop an image here, or</p>
+            <button type="button" @click="$refs.fileInput.click()">Browse Files</button>
+        </div>
+
+        <div x-show="previewUrl" x-cloak style="margin-top: 16px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 6px;">
+            <p style="margin: 0 0 8px 0;">
+                Selected: <strong x-text="fileName"></strong> (<span x-text="fileSizeKB"></span> KB)
+            </p>
+            
+            <img :src="previewUrl" style="max-width: 150px; max-height: 150px; border-radius: 4px; display: block;">
+
+            <button type="button" @click="clear()" style="margin-top: 8px; color: #dc2626;">
+                Remove File
+            </button>
+        </div>
+
+        <div style="margin-top: 16px;">
+            <button type="submit">Inspect Raw Bytes</button>
+
+            <span id="loading" class="htmx-indicator" style="margin-left: 10px;">
+                Reading header & hashing...
+            </span>
+        </div>
+    </form>
+
+    <div id="result" style="margin-top: 24px;"></div>
+
+</div>
+{% endblock %}
