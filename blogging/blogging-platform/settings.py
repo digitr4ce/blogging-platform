@@ -31,14 +31,15 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    'blogging_services.apps.BloggingServicesConfig',
-    'django_htmx',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
-    'django.contrib.staticfiles'
+    'django.contrib.staticfiles',
+    'blogging_services.apps.BloggingServicesConfig',
+    'django_htmx',
+    'django_prose_editor',
 ]
 
 MIDDLEWARE = [

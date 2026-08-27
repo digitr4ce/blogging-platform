@@ -1,13 +1,26 @@
 import hashlib
 from random import choice
 from django.http import HttpResponse, HttpResponseBadRequest
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.views.generic import ListView, DetailView
+from .forms import PostForm
 from .models import Post
+
+
 
 
 def index(request):
     return render(request, "blogging_services/index.html")
+
+def create_post(request):
+    if request.method == "POST":
+        form = PostForm(request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect("post_list")
+    else:
+        form = PostForm()
+    return render(request, "blogging_services/add_post.html", {"form": form})
 
 def ocr(request):
     return render(request, "blogging_services/ocr.html")

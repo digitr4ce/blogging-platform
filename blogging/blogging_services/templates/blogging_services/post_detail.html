@@ -4,6 +4,6 @@
 <div>
    <h2>{{ object.title }}</h2>
    <p>{{ object.description }}</p>
-   <p>{{ object.content }}</p>
+   <div>{{ object.content|safe }}</div>
 </div>
 {% endblock %}

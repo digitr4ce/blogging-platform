@@ -1,9 +1,24 @@
 from django.db import models
+from django_prose_editor.fields import ProseEditorField
+
 
 class Post(models.Model):
     title = models.CharField(max_length=100)
     description = models.CharField(max_length=100)
-    content = models.TextField()
+    content = ProseEditorField(
+        extensions={
+            "Bold": True,
+            "Italic": True,
+            "Heading": True,
+            "BulletList": True,
+            "OrderedList": True,
+            "ListItem": True,
+            "Link": True,
+            "CodeBlock": True,
+            "Blockquote": True,
+        },
+        sanitize=True,
+    )
 
     def __str__(self):
         return self.title

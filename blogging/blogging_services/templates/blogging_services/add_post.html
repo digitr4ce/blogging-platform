@@ -1,0 +1,10 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Add a post{% endblock %}
+{% block extra_head %}{{ form.media }}{% endblock %}
+{% block content %}
+  <h1>Add a post</h1>
+  <form method="POST">{% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Publish</button>
+  </form>
+{% endblock %}
