@@ -37,10 +37,12 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'users.apps.UsersConfig',
     'blogging_services.apps.BloggingServicesConfig',
     'django_htmx',
     'django_prose_editor',
 ]
+AUTH_USER_MODEL = 'users.User'
 
 MIDDLEWARE = [
     "django_htmx.middleware.HtmxMiddleware",

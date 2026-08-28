@@ -3,6 +3,10 @@ from django_prose_editor.fields import ProseEditorField
 
 
 class Post(models.Model):
+    pen_name = models.ForeignKey(
+        'users.PenName',
+        on_delete=models.CASCADE,
+    )
     title = models.CharField(max_length=100)
     description = models.CharField(max_length=100)
     content = ProseEditorField(

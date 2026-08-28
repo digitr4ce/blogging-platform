@@ -1,0 +1,10 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Create a new pen name{% endblock %}
+{% block extra_head %}{{ form.media }}{% endblock %}
+{% block content %}
+  <h1>Create a new pen name</h1>
+  <form method="POST">{% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Create</button>
+  </form>
+{% endblock %}

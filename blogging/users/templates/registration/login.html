@@ -1,0 +1,11 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<h1>Login</h1>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit">Login</button>
+</form>
+<p><a href="/admin/login/">Admin login</a></p>
+{% endblock %}

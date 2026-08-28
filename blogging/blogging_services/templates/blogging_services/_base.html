@@ -14,11 +14,10 @@
   </head>
   <body hx-headers='{"x-csrftoken": "{{ csrf_token }}"}'>
     <nav>
-        <a href="/">Home</a>
-        <a href="/blog">Blog</a>
-        <a href="/ocr">OCR</a>
-        <a href="/upload">Upload</a>
-        <a href="/editor">Add a post</a>
+        <a href="{% url 'index' %}">Home</a>
+        <a href="{% url 'post_list' %}">Blog</a>
+        <a href="{% url 'create_post' %}">Add a post</a>
+        <a href="{% url 'create_pen_name' %}">Create pen name</a>
     </nav>
     <main>
       {% block content %}{% endblock %}
