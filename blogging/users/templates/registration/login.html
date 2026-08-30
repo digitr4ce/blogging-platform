@@ -7,5 +7,5 @@
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   <button type="submit">Login</button>
 </form>
-<p><a href="/admin/login/">Admin login</a></p>
+<p>Don't have an account? <a href="{% url 'register' %}{% if next %}?next={{ next }}{% endif %}"><button type="button">Create an Account</button></a></p>
 {% endblock %}

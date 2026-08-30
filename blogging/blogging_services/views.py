@@ -27,9 +27,9 @@ def create_post(request):
     return render(request, "blogging_services/posts/post_form.html", {"form": form})
 
 class PostListView(LoginRequiredMixin, ListView):
-    model = Post
+    queryset = Post.objects.select_related("pen_name")
     template_name = "blogging_services/posts/post_list.html"
 
 class PostDetailView(LoginRequiredMixin, DetailView):
-    model = Post
+    queryset = Post.objects.select_related("pen_name")
     template_name = "blogging_services/posts/post_detail.html"

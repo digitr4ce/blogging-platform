@@ -3,8 +3,9 @@
 <h1>Blog List</h1>
 {% for post in object_list %}
 <div>
-   <h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2>
-   <p>{{ post.description }}</p>
+    <h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2>
+    <p><small>by {{ post.pen_name.nickname }}</small></p>
+    <p>{{ post.description }}</p>
 </div>
 {% endfor %}
 {% endblock %}
