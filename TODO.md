@@ -9,6 +9,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [~] **Plain-Text Emails & LUKS:** Plain-text email storage protected by disk-level LUKS encryption to support standard auth and password resets.
 * [X] **Slot Locking & Lifecycle:** Account limits enforced across all states (`active` + `archived` + `pending_deletion`). Includes a 30-day soft-deletion cool-down and read-only archiving on subscription downgrades.
 * [x] **Moderation Nuking:** Backend decryption of `encrypted_author_id` on flagged posts allows moderators to identify and ban abusive user clusters site-wide.
+* [ ] **Moderation tools:** Automated moderation system, moderation queue, reporting of comments and posts, etc.
 * ## Blog Content Types & Publishing
 
 
