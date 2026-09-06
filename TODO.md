@@ -1,0 +1,62 @@
+# Phase 1: Minimum Viable Product (MVP)
+
+Focus on core pseudonymous publishing, server-managed security, public blog hosting, baseline taxonomy, and standard discussion mechanics.
+
+* ## Identity & Vault Foundation
+
+
+* [X] **Decoupled AES Architecture:** Server-managed AES vault (`MultiFernet`) with zero SQL foreign keys between `User` accounts and `PenName` records.
+* [~] **Plain-Text Emails & LUKS:** Plain-text email storage protected by disk-level LUKS encryption to support standard auth and password resets.
+* [X] **Slot Locking & Lifecycle:** Account limits enforced across all states (`active` + `archived` + `pending_deletion`). Includes a 30-day soft-deletion cool-down and read-only archiving on subscription downgrades.
+* [x] **Moderation Nuking:** Backend decryption of `encrypted_author_id` on flagged posts allows moderators to identify and ban abusive user clusters site-wide.
+* ## Blog Content Types & Publishing
+
+
+* [ ] **Content Types:** Dedicated formats for standalone Essays and Cultural Critique with custom reading-time estimates.
+* [~] **Editor & Settings:** Markdown/Rich-text editor, custom URL slugs, cover images, canonical URLs, and publish scheduling.
+* [x] **Pen Name Switcher:** Zero-latency pen name dropdown selector during drafting, populated instantly via server session caching.
+* ## Public Blogs & Subdomains
+
+
+* [ ] **Subdomain Routing:** Public-facing author sites hosted on wildcards (`handle.ourdomain.com`) or custom domains, displaying only public posts.
+* [ ] **Public Visibility Filter:** Base engine logic that separates publicly accessible blog posts from platform-only content.
+* ## Discovery & Taxonomy
+
+
+* [ ] **Hashtag System:** Plain-text tagging (`#philosophy`, `#cyberpunk`, `#essays`) for flat, tag-based aggregation feeds.
+* [ ] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed, and automated RSS/Atom feeds per pen name.
+* [ ] **Basic Search:** Full-text PostgreSQL search across post titles, content, and hashtags.
+* ## Standard Discussion Layer
+
+* [ ] **Threaded Comments:** Standard nested comment section at the bottom of public posts.
+* [ ] **Comment Identity:** Authors choose which active pen name to post under or fall back to a system "Reader" handle.
+
+---
+
+# Phase 2: Community & Advanced Features (Post-MVP)
+
+Layer on multi-chapter serials, fine-grained access control, high-signal feedback loops, specialized curation, and pseudonymous reputation.
+
+* ## Serial Fiction & Longform Books
+
+
+* [ ] **Multi-Chapter Mechanics:** Dedicated serial fiction structure featuring book-level metadata, table of contents management, and previous/next chapter navigation.
+* ## Granular Access Control
+
+
+* [ ] **Gated Visibility:** Extended post privacy controls allowing content to be gated for logged-in users only, private reading groups, or designated individual readers.
+* ## Deep Feedback & Copy Editing
+
+
+* [ ] **Marginalia:** Highlightable text annotations with an author-curated "Top Marginalia" drawer on the main post page.
+* [ ] **Private Copy Edits:** Direct inline typo and fact-check suggestions routed straight to the author's private draft room without public comment exposure.
+* ## Reputation & Curation
+
+
+* [ ] **Reader Reputation:** Author-awarded badges (*"Accepted Editor"*, *"Top Critic"*) for frequent, high-value annotators.
+* [ ] **Public Curation Shelves:** Dedicated reader handles showcasing public reading lists, highlighted quote collections, and recommended essays.
+* ## Inter-Essay & Collaborative Mechanics
+
+
+* [ ] **Trackbacks 2.0:** Automatic bi-directional links generated when one pen name publishes an explicit response essay to another piece.
+* [ ] **Collaborative Anthologies:** Multi-author publications allowing multiple independent pen names to contribute pieces under a single shared publication brand.

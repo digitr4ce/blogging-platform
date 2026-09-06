@@ -31,10 +31,10 @@ def create_post(request):
 
 
 class PostListView(LoginRequiredMixin, ListView):
-    queryset = Post.objects.select_related("pen_name")
+    queryset = Post.objects.filter(is_visible=True).select_related("pen_name")
     template_name = "blogging_services/posts/post_list.html"
 
 
 class PostDetailView(LoginRequiredMixin, DetailView):
-    queryset = Post.objects.select_related("pen_name")
+    queryset = Post.objects.filter(is_visible=True).select_related("pen_name")
     template_name = "blogging_services/posts/post_detail.html"

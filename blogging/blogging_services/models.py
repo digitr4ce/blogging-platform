@@ -7,6 +7,7 @@ class Post(models.Model):
         'users.PenName',
         on_delete=models.PROTECT,
     )
+    is_visible = models.BooleanField(default=True, db_index=True)
     title = models.CharField(max_length=100)
     description = models.CharField(max_length=100)
     content = ProseEditorField(

@@ -1,0 +1,14 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<form method="post">{% csrf_token %}
+<p>Ban owners of {{ pen_names|length }} pen name(s)? This deanonymizes vault and is audited.</p>
+<ul>{% for pen in pen_names %}<li>{{ pen.nickname }} ({{ pen.pk }}) - {{ pen.status }}</li>{% endfor %}</ul>
+{% for pen in pen_names %}<input type="hidden" name="_selected_action" value="{{ pen.pk }}">{% endfor %}
+<input type="hidden" name="action" value="{{ action }}">
+<input type="hidden" name="select_across" value="0">
+<input type="hidden" name="confirmed" value="true">
+<p><label for="id_reason">Reason for ban (required):<br><textarea id="id_reason" name="reason" rows="3" cols="80" required></textarea></label></p>
+<input type="submit" value="Confirm ban">
+<a href="#" onclick="window.history.back(); return false;">Cancel</a>
+</form>
+{% endblock %}

@@ -34,6 +34,7 @@ class PenName(models.Model):
     class Status(models.TextChoices):
         ACTIVE = "active", "active"
         ARCHIVED = "archived", "archived"
+        SUSPENDED = "suspended", "suspended"
         PENDING_DELETION = "pending_deletion", "pending_deletion"
 
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE, db_index=True)
@@ -42,7 +43,7 @@ class PenName(models.Model):
     # TODO: Consider making DB changes for pending deletion, hardening this layer.
     @property
     def display_nickname(self):
-        if self.status == self.Status.PENDING_DELETION:
+        if self.status in (self.Status.PENDING_DELETION, self.Status.SUSPENDED):
             return "(N/A)"
         return self.nickname
 
@@ -59,6 +60,22 @@ class UserProfile(models.Model):
 
     def __str__(self):
         return f"profile:{self.user_id}"
+
+
+class SecurityLog(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="security_actions")
+    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="security_targeted")
+    pen_name = models.ForeignKey(PenName, on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=64)
+    reason = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-timestamp"]
+
+    def __str__(self):
+        return f"{self.timestamp} {self.actor} -> {self.target_user} {self.action}"
 
 
 @receiver(post_save, sender=User)
