@@ -1,10 +1,14 @@
+from datetime import timedelta
+
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-
-from .models import PenName
+from django.utils import timezone
 
 from .forms import PenNameForm, UserRegisterForm
+from .models import PenName, UserProfile
 
 
 def register(request):
@@ -23,9 +27,13 @@ def register(request):
 @login_required
 def select_pen_name(request):
     if request.method == "POST":
-        pen_name = get_object_or_404(PenName, id=request.POST.get("pen_name_id"), user=request.user)
-        request.user.selected_pen_name = pen_name
-        request.user.save()
+        pen_name_id = request.POST.get("pen_name_id")
+        profile = UserProfile.objects.get(user=request.user)
+        if pen_name_id not in profile.pen_name_ids:
+            raise PermissionDenied
+        pen_name = get_object_or_404(PenName, id=pen_name_id, status=PenName.Status.ACTIVE)
+        profile.selected_pen_name_id = str(pen_name.pk)
+        profile.save()
     return redirect(request.POST.get("next") or "index")
 
 
@@ -34,13 +42,47 @@ def create_pen_name(request):
     if request.method == "POST":
         form = PenNameForm(request.POST)
         if form.is_valid():
-            pen_name = form.save(commit=False)
-            pen_name.user = request.user
-            pen_name.save()
-            if not request.user.selected_pen_name:
-                request.user.selected_pen_name = pen_name
-                request.user.save()
+            with transaction.atomic():
+                profile = UserProfile.objects.select_for_update().select_related("plan").get(user=request.user)
+                ids = profile.pen_name_ids
+                if len(ids) >= profile.plan.max_slots:
+                    form.add_error(None, f"{profile.plan.tier} limit {profile.plan.max_slots} reached")
+                    return render(request, "users/pen_name_form.html", {"form": form})
+                pen_name = PenName.objects.create(
+                    nickname=form.cleaned_data["nickname"],
+                    status=PenName.Status.ACTIVE,
+                )
+                profile.pen_name_ids = ids + [str(pen_name.pk)]
+                profile.save()
             return redirect("post_list")
     else:
         form = PenNameForm()
     return render(request, "users/pen_name_form.html", {"form": form})
+
+
+@login_required
+def deactivate_pen_name(request, pk):
+    with transaction.atomic():
+        profile = UserProfile.objects.select_for_update().get(user=request.user)
+        if str(pk) not in profile.pen_name_ids:
+            raise PermissionDenied
+        # TODO: Consider the case where the user wants to delete all pen names and start fresh?
+        if profile.selected_pen_name_id == str(pk):
+            raise PermissionDenied("cannot delete selected pen name - switch first")
+        PenName.objects.filter(pk=pk).update(
+            status=PenName.Status.PENDING_DELETION,
+            deletion_scheduled_at=timezone.now() + timedelta(days=30),
+        )
+    return redirect(request.POST.get("next") or "post_list")
+
+
+@login_required
+def recover_pen_name(request, pk):
+    pen_name = get_object_or_404(PenName, pk=pk, status=PenName.Status.PENDING_DELETION)
+    profile = UserProfile.objects.get(user=request.user)
+    if str(pk) not in profile.pen_name_ids:
+        raise PermissionDenied
+    pen_name.status = PenName.Status.ACTIVE
+    pen_name.deletion_scheduled_at = None
+    pen_name.save()
+    return redirect(request.POST.get("next") or "post_list")

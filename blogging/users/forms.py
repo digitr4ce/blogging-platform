@@ -5,6 +5,7 @@ from .models import PenName, User
 
 
 class UserRegisterForm(UserCreationForm):
+    # TODO: add pen_name field on registration
     class Meta:
         model = User
         fields = ["username"]

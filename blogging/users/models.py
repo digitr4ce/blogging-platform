@@ -1,24 +1,67 @@
+import uuid
+
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+from .fields import EncryptedJSONField
+
+
+class MembershipPlan(models.Model):
+    class Tier(models.TextChoices):
+        FREE = "free", "free"
+        LITE = "lite", "lite"
+        PREMIUM = "premium", "premium"
+
+    tier = models.CharField(max_length=16, choices=Tier.choices, unique=True, primary_key=True)
+    max_slots = models.PositiveSmallIntegerField()
+
+    def __str__(self):
+        return self.tier
+
 
 class User(AbstractUser):
-    selected_pen_name = models.ForeignKey(
-        'users.PenName',
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name='+',
-    )
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
 
 class PenName(models.Model):
-    user = models.ForeignKey(
-        'users.User',
-        on_delete=models.CASCADE,
-        related_name='pen_names',
-    )
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     nickname = models.CharField(max_length=255, unique=True)
 
-    def __str__(self):
+    class Status(models.TextChoices):
+        ACTIVE = "active", "active"
+        ARCHIVED = "archived", "archived"
+        PENDING_DELETION = "pending_deletion", "pending_deletion"
+
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    deletion_scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    # TODO: Consider making DB changes for pending deletion, hardening this layer.
+    @property
+    def display_nickname(self):
+        if self.status == self.Status.PENDING_DELETION:
+            return "(N/A)"
         return self.nickname
+
+    def __str__(self):
+        return self.display_nickname
+
+
+class UserProfile(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    pen_name_ids = EncryptedJSONField(default=list, db_column="pen_names_encrypted")
+    selected_pen_name_id = EncryptedJSONField(default=None, null=True, db_column="selected_pen_name_encrypted")
+    plan = models.ForeignKey(MembershipPlan, on_delete=models.PROTECT, default="free")
+
+    def __str__(self):
+        return f"profile:{self.user_id}"
+
+
+@receiver(post_save, sender=User)
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        UserProfile.objects.get_or_create(user=instance)

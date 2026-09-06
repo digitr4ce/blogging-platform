@@ -3,7 +3,7 @@
 <h1>Blog Detail</h1>
 <div>
     <h2>{{ object.title }}</h2>
-    <p><small>by {{ object.pen_name.nickname }}</small></p>
+    <p><small>by {{ object.pen_name.display_nickname }}</small></p>
     <p>{{ object.description }}</p>
     <div>{{ object.content|safe }}</div>
 </div>

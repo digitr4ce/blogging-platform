@@ -19,18 +19,19 @@
           <a href="{% url 'post_list' %}">Blog</a>
           <a href="{% url 'create_post' %}">Add a post</a>
           <a href="{% url 'create_pen_name' %}">Create pen name</a>
-          {% if user.pen_names.all %}
+          {# TODO: nav switcher triggers vault decrypt every request; consider moving to settings page #}
+          {% if user.is_authenticated and user.profile.pen_name_ids %}
             <form method="post" action="{% url 'select_pen_name' %}" style="display:inline">{% csrf_token %}
               <input type="hidden" name="next" value="{{ request.path }}">
               <select name="pen_name_id" onchange="this.form.submit()">
-                {% for pen_name in user.pen_names.all %}
+                {% for pen_name in pen_names %}
                 {% comment %} TODO: This could use HTMX. {% endcomment %}
-                  <option value="{{ pen_name.id }}" {% if pen_name.id == user.selected_pen_name_id %}selected{% endif %}>{{ pen_name.nickname }}</option>
+                <option value="{{ pen_name.id }}" {% if pen_name.id|stringformat:"s" == user.profile.selected_pen_name_id %}selected{% endif %}>{{ pen_name.display_nickname }}</option>
                 {% endfor %}
               </select>
               <noscript><button type="submit">Switch</button></noscript>
             </form>
-        {% endif %}
+          {% endif %}
           <form method="post" action="{% url 'logout' %}" style="display:inline">{% csrf_token %}<button type="submit">Sign out</button></form>
         {% else %}
           <a href="{% url 'login' %}">Sign in</a>
