@@ -1,11 +1,47 @@
 {% extends "blogging_services/_base.html" %}
+{% block extra_head %}
+{% if is_public_feed %}
+<link rel="canonical" href="{{ request.build_absolute_uri }}" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Public Posts",
+  "description": "Latest public posts from the community",
+  "url": "{{ request.build_absolute_uri|escapejs }}",
+  "hasPart": [
+    {% for post in object_list %}
+    {
+      "@type": "BlogPosting",
+      "headline": "{{ post.title|escapejs }}",
+      "url": "{{ request.scheme }}://{{ request.get_host }}{{ post.get_absolute_url|escapejs }}",
+      "author": {"@type": "Person", "name": "{{ post.pen_name.display_nickname|escapejs }}"},
+      "datePublished": "{{ post.published_at|date:'c' }}"
+    }{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ]
+}
+</script>
+{% else %}
+<meta name="robots" content="noindex, nofollow" />
+{% endif %}
+{% endblock %}
 {% block content %}
 <h1>Blog List</h1>
 {% for post in object_list %}
 <div>
-    <h2><a href="{% url 'post_detail' post.pk %}">{{ post.title }}</a></h2>
-    <p><small>by {{ post.pen_name.display_nickname }}</small></p>
+    <h2><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h2>
+    <p>
+        <small>
+            by {{ post.pen_name.display_nickname }}
+            {% if post.visibility == "logged_in" %} logged-in only{% endif %}
+            <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
+            {% if post.updated_at|date:"U" != post.published_at|date:"U" %} updated {{ post.updated_at|date:"M j, Y" }}{% endif %}
+        </small>
+    </p>
     <p>{{ post.description }}</p>
 </div>
+{% empty %}
+<p>No posts yet.</p>
 {% endfor %}
 {% endblock %}

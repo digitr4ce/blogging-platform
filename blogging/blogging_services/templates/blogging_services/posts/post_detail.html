@@ -1,10 +1,52 @@
 {% extends "blogging_services/_base.html" %}
+{% block title %}{{ object.title }} | {{ object.pen_name.display_nickname }}{% endblock %}
+{% block extra_head %}
+{% if object.visibility == "public" %}
+<link rel="canonical" href="{{ request.build_absolute_uri }}" />
+<meta name="description" content="{{ object.description }}" />
+<meta property="og:title" content="{{ object.title }}" />
+<meta property="og:description" content="{{ object.description }}" />
+<meta property="og:url" content="{{ request.build_absolute_uri }}" />
+<meta property="og:type" content="article" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "{{ object.title|escapejs }}",
+  "description": "{{ object.description|escapejs }}",
+  "datePublished": "{{ object.published_at|date:'c' }}",
+  "dateModified": "{{ object.updated_at|date:'c' }}",
+  "author": {
+    "@type": "Person",
+    "name": "{{ object.pen_name.display_nickname|escapejs }}"
+  },
+  "url": "{{ request.build_absolute_uri|escapejs }}"
+}
+</script>
+{% else %}
+<meta name="robots" content="noindex, nofollow" />
+{% endif %}
+{% endblock %}
 {% block content %}
 <h1>Blog Detail</h1>
-<div>
+<article>
     <h2>{{ object.title }}</h2>
-    <p><small>by {{ object.pen_name.display_nickname }}</small></p>
-    <p>{{ object.description }}</p>
+    <p>
+        <small>
+            by {{ object.pen_name.display_nickname }}
+            {% if object.visibility == "logged_in" %} logged-in only{% endif %}
+            <time datetime="{{ object.published_at|date:'c' }}">Published {{ object.published_at|date:"M j, Y" }}</time>
+            {% if object.updated_at|date:"U" != object.published_at|date:"U" %} <time datetime="{{ object.updated_at|date:'c' }}">Updated {{ object.updated_at|date:"M j, Y" }}</time>{% endif %}
+        </small>
+    </p>
+    <p><em>{{ object.description }}</em></p>
     <div>{{ object.content|safe }}</div>
-</div>
+    <footer>
+        <small>
+            Published <time datetime="{{ object.published_at|date:'c' }}">{{ object.published_at|date:"F j, Y \a\t H:i" }}</time>
+            Last updated <time datetime="{{ object.updated_at|date:'c' }}">{{ object.updated_at|date:"F j, Y \a\t H:i" }}</time>
+            <a href="{{ request.build_absolute_uri }}">Permalink</a>
+        </small>
+    </footer>
+</article>
 {% endblock %}

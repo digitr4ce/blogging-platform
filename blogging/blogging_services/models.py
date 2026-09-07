@@ -1,13 +1,27 @@
 from django.db import models
+from django.urls import reverse
+from django.utils.text import slugify
 from django_prose_editor.fields import ProseEditorField
 
 
 class Post(models.Model):
+    class Visibility(models.TextChoices):
+        PRIVATE = "private", "Private"
+        LOGGED_IN = "logged_in", "Logged-in"
+        PUBLIC = "public", "Public"
+
     pen_name = models.ForeignKey(
         'users.PenName',
         on_delete=models.PROTECT,
+        related_name="posts",
     )
-    is_visible = models.BooleanField(default=True, db_index=True)
+    slug = models.SlugField(max_length=140, db_index=True, blank=True)
+    visibility = models.CharField(
+        max_length=16,
+        choices=Visibility.choices,
+        default=Visibility.PUBLIC,
+        db_index=True,
+    )
     title = models.CharField(max_length=100)
     description = models.CharField(max_length=100)
     content = ProseEditorField(
@@ -24,6 +38,36 @@ class Post(models.Model):
         },
         sanitize=True,
     )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    published_at = models.DateTimeField(null=True, blank=True, db_index=True)
+
+    class Meta:
+        ordering = ["-published_at", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["pen_name", "slug"],
+                name="unique_pen_slug",
+            ),
+            models.UniqueConstraint(
+                fields=["pen_name", "title"],
+                name="unique_pen_title",
+            ),
+        ]
+        indexes = [
+            models.Index(fields=["visibility", "-published_at"]),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.slug and self.title:
+            self.slug = slugify(self.title)[:120]
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse(
+            "post_detail",
+            kwargs={"pen_slug": self.pen_name.nickname, "slug": self.slug},
+        )
 
     def __str__(self):
         return self.title

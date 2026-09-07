@@ -23,7 +23,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [ ] **Public Visibility Filter:** Base engine logic that separates publicly accessible blog posts from platform-only content.
 * ## Discovery & Taxonomy
 
-
+* [ ] **Sitemap:** Surely there is a sitemap generator in Django or something?
 * [ ] **Hashtag System:** Plain-text tagging (`#philosophy`, `#cyberpunk`, `#essays`) for flat, tag-based aggregation feeds.
 * [ ] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed, and automated RSS/Atom feeds per pen name.
 * [ ] **Basic Search:** Full-text PostgreSQL search across post titles, content, and hashtags.

@@ -6,6 +6,6 @@ from . import views
 urlpatterns = [
     path("", views.index, name="index"),
     path("blog/", views.PostListView.as_view(), name="post_list"),
-    path("<int:pk>/", views.PostDetailView.as_view(), name="post_detail"),
     path("editor/", views.create_post, name="create_post"),
+    path("<str:pen_slug>/<slug:slug>/", views.PostDetailView.as_view(), name="post_detail"),
 ]
