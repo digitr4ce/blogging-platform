@@ -11,6 +11,11 @@ class PostForm(forms.ModelForm):
             "published_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 
+    def clean_content(self):
+        content = self.cleaned_data.get("content", "")
+        field = Post._meta.get_field("content")
+        return field.sanitize(content)
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["slug"].required = False
