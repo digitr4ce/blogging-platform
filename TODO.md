@@ -27,6 +27,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [ ] **Hashtag System:** Plain-text tagging (`#philosophy`, `#cyberpunk`, `#essays`) for flat, tag-based aggregation feeds.
 * [ ] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed, and automated RSS/Atom feeds per pen name.
 * [ ] **Basic Search:** Full-text PostgreSQL search across post titles, content, and hashtags.
+* [ ] **Followers and following system:** Subscribe to other users. Main view is their posts. Clicking _Discover_ has to be a decision taken by the user.
 * ## Standard Discussion Layer
 
 * [ ] **Threaded Comments:** Standard nested comment section at the bottom of public posts.
