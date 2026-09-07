@@ -14,7 +14,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 
 
 * [ ] **Content Types:** Dedicated formats for standalone Essays and Cultural Critique with custom reading-time estimates.
-* [~] **Editor & Settings:** Markdown/Rich-text editor, custom URL slugs, cover images, canonical URLs, and publish scheduling.
+* [~] **Editor & Settings:** Markdown/Rich-text editor, custom URL slugs canonical URLs, and publish scheduling.
 * [x] **Pen Name Switcher:** Zero-latency pen name dropdown selector during drafting, populated instantly via server session caching.
 * ## Public Blogs & Subdomains
 
