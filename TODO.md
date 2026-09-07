@@ -20,12 +20,12 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 
 
 * [ ] **Subdomain Routing:** Public-facing author sites hosted on wildcards (`handle.ourdomain.com`) or custom domains, displaying only public posts.
-* [ ] **Public Visibility Filter:** Base engine logic that separates publicly accessible blog posts from platform-only content.
+* [x] **Public Visibility Filter:** Base engine logic that separates publicly accessible blog posts from platform-only content.
 * ## Discovery & Taxonomy
 
 * [ ] **Sitemap:** Surely there is a sitemap generator in Django or something?
 * [ ] **Hashtag System:** Plain-text tagging (`#philosophy`, `#cyberpunk`, `#essays`) for flat, tag-based aggregation feeds.
-* [ ] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed, and automated RSS/Atom feeds per pen name.
+* [~] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed, and automated RSS/Atom feeds per pen name.
 * [ ] **Basic Search:** Full-text PostgreSQL search across post titles, content, and hashtags.
 * [ ] **Followers and following system:** Subscribe to other users. Main view is their posts. Clicking _Discover_ has to be a decision taken by the user.
 * ## Standard Discussion Layer
@@ -46,7 +46,7 @@ Layer on multi-chapter serials, fine-grained access control, high-signal feedbac
 * ## Granular Access Control
 
 
-* [ ] **Gated Visibility:** Extended post privacy controls allowing content to be gated for logged-in users only, private reading groups, or designated individual readers.
+* [~] **Gated Visibility:** Extended post privacy controls allowing content to be gated for logged-in users only, private reading groups, or designated individual readers.
 * ## Deep Feedback & Copy Editing
 
 
