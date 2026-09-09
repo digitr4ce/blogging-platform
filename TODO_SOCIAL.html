@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Layer — Implementation Specification</title>
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --text:#e6e8ee; --muted:#9aa3b2; --border:#262b38; --accent:#7aa2ff; --code:#0b0e14; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+  .wrap{max-width:900px;margin:0 auto;padding:28px 24px}
+  header{border-bottom:1px solid var(--border);margin-bottom:24px;padding-bottom:18px}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-0.02em}
+  header p{margin:0;color:var(--muted);max-width:680px}
+  h2{font-size:16px;margin:28px 0 10px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted)}
+  h3{font-size:15px;margin:18px 0 8px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:14px 0}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13px}
+  code.inline{background:var(--code);border:1px solid var(--border);padding:2px 6px;border-radius:6px}
+  pre{background:var(--code);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px}
+  ul,ol{margin:8px 0;padding-left:22px}
+  li{margin:4px 0}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+  th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+  th{color:var(--muted);font-size:11px;letter-spacing:0.06em;text-transform:uppercase}
+  .muted{color:var(--muted)}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Social Layer — Implementation Specification</h1>
+  <p>Scope: pen-name profiles, follow graph with request lifecycle, blocking/muting, topic subscriptions, private messages, tagging, feeds, and progressive enhancement. Text-only content. No images.</p>
+</header>
+
+<h2>1. Architecture</h2>
+<div class="card">
+  <ul>
+    <li><code class="inline">social</code> is a separate Django app. <code class="inline">users</code> remains vault and authentication (<code class="inline">users/models.py:30</code> <code class="inline">PenName</code>, <code class="inline">UserProfile.pen_name_ids EncryptedJSONField</code> <code class="inline">users/fields.py:8</code>).</li>
+    <li>All social relations reference <code class="inline">users.PenName</code> (UUID). No <code class="inline">User</code> FK in the graph.</li>
+    <li>Content remains in <code class="inline">blogging_services</code> (<code class="inline">blogging_services/models.py:7</code> <code class="inline">Post</code>). Tag storage is in <code class="inline">social</code> via a normalized table (see §3).</li>
+  </ul>
+</div>
+
+<h2>2. Persistence — Postgres</h2>
+<div class="card">
+  <p class="muted">Current <code class="inline">settings.py:89</code> uses <code class="inline">sqlite3</code>. Full-text search (<code class="inline">TODO.md:29</code>) and tag indexing require Postgres.</p>
+  <pre>Dependencies: psycopg[binary] &gt;= 3.2
+INSTALLED_APPS: django.contrib.postgres
+DATABASES: env.db("DATABASE_URL")  # postgresql://user:password@127.0.0.1:5432/blogging
+.env: DATABASE_URL=postgresql://user:password@localhost:5432/blogging_platform</pre>
+  <p class="muted">Migration is via <code class="inline">makemigrations</code> / <code class="inline">migrate</code>. Existing SQLite data requires dump or fresh database. <code class="inline">UUIDField</code> is Postgres-native.</p>
+</div>
+
+<h2>3. Tags</h2>
+<div class="card">
+  <p>Tags are stored in a separate normalized table. This enables tag pages, subscription integrity, trending counts, and renames without rewriting post rows.</p>
+<pre>social.Tag(name SlugField(max_length=64, unique=True))  # lowercased
+social.PostTag(post FK blogging_services.Post CASCADE, tag FK social.Tag CASCADE,
+               unique_together post+tag, index tag)
+Post — no ArrayField; relation via tags ManyToMany through PostTag</pre>
+  <p>Input is a separate field on the post form. Pressing Enter adds a chip. Values are lowercased and slugified. No <code class="inline">#</code> parsing in content.</p>
+  <pre>PostForm: tags field (chips) → clean_tags(): [slugify(t).lower() for t in tags]
+Post.save(): sync PostTag rows (create missing, delete stale)</pre>
+  <p>Queries:</p>
+<pre>All posts with a tag:
+  Post.objects.filter(tags__name="philosophy", visibility=PUBLIC, published_at__lte=now())
+
+Trending:
+  Tag.objects.annotate(post_count=Count("posttag")).order_by("-post_count")</pre>
+</div>
+
+<h2>4. PenName</h2>
+<div class="card">
+  <p>Extensions to <code class="inline">users/models.py:30</code> <code class="inline">PenName</code> (one migration):</p>
+  <table>
+    <tr><th>Field</th><th>Type</th><th>Default</th></tr>
+    <tr><td><code>bio</code></td><td><code>TextField(blank=True, max_length=500)</code></td><td>—</td></tr>
+    <tr><td><code>follow_privacy</code></td><td><code>CharField choices public/private</code></td><td><code>private</code></td></tr>
+    <tr><td><code>message_privacy</code></td><td><code>CharField choices anyone/following_only/followers_only/mutual/none</code></td><td><code>anyone</code></td></tr>
+  </table>
+  <p class="muted">No avatar, no <code class="inline">ImageField</code>, no <code class="inline">Pillow</code>, no <code class="inline">MEDIA</code>. Post creation uses <code class="inline">selected_pen.follow_privacy == private ? visibility=PRIVATE : PUBLIC</code> as initial value; a private pen can still publish <code class="inline">PUBLIC</code> posts by explicitly selecting it ( <code class="inline">PostDetailView</code> <code class="inline">views.py:66</code> remains world-visible for <code class="inline">PUBLIC</code>).</p>
+</div>
+
+<h2>5. Social models</h2>
+<div class="card">
+  <h3>Follow</h3>
+<pre>Follow(follower FK PenName CASCADE related_name="following",
+       following FK PenName CASCADE related_name="followers",
+       created_at auto_now_add db_index,
+       UniqueConstraint(follower, following), CheckConstraint follower != following,
+       Index(following, -created_at))</pre>
+
+  <h3>FollowRequest</h3>
+<pre>FollowRequest(requester FK PenName, target FK PenName,
+              status pending/accepted/declined/disallowed,
+              created_at, expires_at = created_at+15d, declined_at, attempt_count,
+              UniqueConstraint(requester, target))</pre>
+  <p class="muted">Request expires after 15 days. Declined requests enforce backoff: 10 days, then 30 days, then 90 days, then permanent block. A <code>DISALLOW</code> action sets <code>status=disallowed</code> and prevents future requests. Enforcement is per <code>User</code> vault — a blocked requester is blocked across all pen names of that vault.</p>
+
+  <h3>Block / Mute</h3>
+<pre>Block(blocker FK PenName, blocked FK PenName, UniqueConstraint(blocker, blocked), CASCADE)
+Mute(muter FK PenName, muted FK PenName, UniqueConstraint(muter, muted), CASCADE)</pre>
+  <p class="muted">Block hides posts, prevents follows, messages, and comments. Mute hides from feeds only.</p>
+
+  <h3>Topic subscription</h3>
+<pre>TopicSubscription(pen_name FK PenName, tag FK social.Tag,
+                  UniqueConstraint(pen_name, tag))</pre>
+  <p class="muted">Unified feed toggle: <code>following</code> (pen IDs), <code>topics</code> (tag IDs), <code>both</code> (<code>Q(pen_name__in=…) | Q(tags__in=…)</code>).</p>
+
+  <h3>Private messages</h3>
+<pre>Conversation(subject CharField(120, blank=True), topic CharField(blank=True), created_at, updated_at)
+ConversationParticipant(conversation FK, pen_name FK, last_read_at nullable, unique conversation+pen_name)
+Message(conversation FK CASCADE, sender FK PenName CASCADE, parent FK Message SET_NULL null,
+        body TextField (ProseEditor, no Image, nh3 sanitized), created_at db_index)</pre>
+   <p class="muted">Inbox is per <code>PenName</code>. Reply chains via <code>parent</code>. Creation checks <code>recipient.message_privacy</code> and <code>Block</code>. No live chat (polling only). Messages are encrypted per-conversation with a <code>Fernet</code> key derived via the vault (<code>users/fields.py:8</code>). A report copies the full thread in plaintext for moderation.</p>
+
+  <h3>Report</h3>
+<pre>Report(reporter FK PenName, conversation FK, reason TextField, created_at)</pre>
+  <p class="muted">On report, the full conversation thread is copied in plaintext to the moderation queue (<code>users/models.py:65</code> <code>SecurityLog</code> / <code>TODO.md:12</code>).</p>
+</div>
+
+<h2>6. Feeds</h2>
+<div class="card">
+  <ul>
+    <li><strong>Main view</strong> <code>GET /</code> (<code>views.py:12</code> <code>index</code>, login required): following feed — posts of pens the current pen follows, filtered by <code>published_at__lte=now()</code>, <code>pen_name__status=ACTIVE</code>, <code>visibility in [PUBLIC, LOGGED_IN]</code>, excluding blocked/muted, plus optional topic union.</li>
+    <li><strong>Discover</strong> <code>GET /blog/</code> or <code>/discover/</code> (<code>PostListView</code> <code>views.py:38</code>): chronological <code>PUBLIC</code> (and <code>LOGGED_IN</code> when authenticated) across all pens. Interim implementation before recommender. Paginated, <code>CollectionPage</code> for anonymous, <code>noindex</code> for authenticated mixed view (<code>post_list.html:3</code>).</li>
+  </ul>
+</div>
+
+<h2>7. URLs and profiles</h2>
+<div class="card">
+<pre>blogging-platform/urls.py
+  path('users/', include("users.urls")),
+  path('accounts/', include("django.contrib.auth.urls")),
+  path('admin/', admin.site.urls),
+  path('social/', include("social.urls")),
+  path('', include("blogging_services.urls")),
+
+blogging_services/urls.py
+  path("",            index,                name="index")
+  path("blog/",       PostListView,         name="post_list")
+  path("discover/",   DiscoverView,         name="discover")
+  path("editor/",     create_post,          name="create_post")
+  path("tags/&lt;slug:tag&gt;/", TagFeedView, name="tag_feed")
+  path("&lt;str:pen_slug&gt;/",           PenNameProfileView, name="pen_profile")
+  path("&lt;str:pen_slug&gt;/&lt;slug:slug&gt;/", PostDetailView, name="post_detail")
+
+social/urls.py
+  pen/&lt;str:pen_slug&gt;/follow/  pen/.../block/  pen/.../mute/
+  tags/subscribe/  requests/  inbox/  inbox/&lt;uuid:conv_id&gt;/  inbox/&lt;uuid:conv_id&gt;/reply/  report/&lt;uuid:conv_id&gt;/</pre>
+   <p class="muted"><code>PenNameProfileView</code> at <code>/&lt;pen_slug&gt;/</code> shows bio and paginated public posts. <code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> and variants — these strings are reserved URL segments (<code>/blog/</code>, <code>/tags/…/</code> etc.). Without this, a pen named <code>blog</code> would shadow <code>/blog/</code> and route <code>/blog/</code> to a profile instead of the post list (<code>blogging_services/urls.py</code> order: specific prefixes before <code>/&lt;pen_slug&gt;/</code>).</p>
+</div>
+
+<h2>8. Templates</h2>
+<div class="card">
+  <p>Base <code class="inline">_base.html:11</code> already loads <code class="inline">django-htmx</code> and Alpine. Follow buttons appear on the profile header and on per-post bylines (<code class="inline">post_list.html:31</code> / <code class="inline">post_detail.html:32</code>).</p>
+  <p>All interactive elements use progressive enhancement:</p>
+<pre>&lt;form method="post" action="{% url 'social:follow' pen_slug %}"
+      hx-post="{% url 'social:follow' pen_slug %}" hx-target="#follow-{{ pen_slug }}" hx-swap="outerHTML"&gt;
+  {% csrf_token %}
+  &lt;input type="hidden" name="next" value="{{ request.path }}"&gt;
+  &lt;button type="submit"&gt;Follow&lt;/button&gt;
+&lt;/form&gt;</pre>
+  <p class="muted">View returns a partial when <code>request.htmx</code> is true, otherwise <code>redirect(next)</code>. This mirrors the existing pen switcher (<code>_base.html:32</code> <code>onchange + noscript</code>). Tags are entered in a separate field on the post form; pressing Enter adds a chip. Inbox navigation is a plain link enhanced with HTMX polling.</p>
+</div>
+
+<h2>9. Migrations</h2>
+<div class="card">
+  <ol>
+    <li>Add <code>psycopg</code>, <code>django.contrib.postgres</code>, and <code>DATABASE_URL</code>.</li>
+    <li><code>users</code>: <code>bio</code>, <code>follow_privacy</code>, <code>message_privacy</code>.</li>
+    <li><code>blogging_services</code>: no new field for tags if using <code>social.Tag</code> M2M through table.</li>
+    <li><code>social</code> initial: <code>Tag, PostTag, Follow, FollowRequest, Block, Mute, TopicSubscription, Conversation, Participant, Message, Report</code> with constraints and indexes via <code>makemigrations</code>.</li>
+  </ol>
+  <p class="muted">All schema changes via <code>makemigrations</code>. Verification: <code>check</code>, <code>migrate</code> on fresh Postgres, anon <code>/blog/</code> <code>CollectionPage</code>, auth <code>/</code> following feed, <code>/&lt;pen_slug&gt;/</code> profile, <code>POST /social/pen/.../follow/</code> 302 vs hx partial, block hides feeds and detail, report copies thread.</p>
+</div>
+
+<h2>10. Docker &amp; Compose</h2>
+<div class="card">
+  <p>Containerize Postgres for one-command setup. No custom app image required for MVP — run Django on host, Postgres in Compose.</p>
+<pre>docker-compose.yml (project root)
+  services:
+    db:
+      image: postgres:16-alpine
+      restart: unless-stopped
+      environment:
+        POSTGRES_DB: blogging_platform
+        POSTGRES_USER: blogging
+        POSTGRES_PASSWORD: blogging
+      ports: ["5432:5432"]
+      volumes: [pgdata:/var/lib/postgresql/data]
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U blogging -d blogging_platform"]
+        interval: 5s
+        retries: 5
+  volumes:
+    pgdata:</pre>
+<pre>.env (blogging/.env)
+  DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform
+  SECRET_KEY=…
+  FERNET_KEY=…
+  DEBUG=True</pre>
+  <p class="muted">Run: <code class="inline">docker compose up -d db</code> → <code class="inline">uv run python blogging/manage.py migrate</code>. Compose file and <code class="inline">DATABASE_URL</code> are the only additions; app code remains host-run until a <code>web</code> service is added later.</p>
+</div>
+
+</div>
+</body>
+</html>

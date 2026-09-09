@@ -13,7 +13,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * ## Blog Content Types & Publishing
 
 
-* [ ] **Content Types:** Dedicated formats for standalone Essays and Cultural Critique with custom reading-time estimates.
+* [ ] **Content Types:** Dedicated formats for standalone Essays and Cultural Critique with custom reading-time estimates. (First categories: essay, fiction, journalling)
 * [~] **Editor & Settings:** Markdown/Rich-text editor, custom URL slugs canonical URLs, and publish scheduling.
 * [x] **Pen Name Switcher:** Zero-latency pen name dropdown selector during drafting, populated instantly via server session caching.
 * ## Public Blogs & Subdomains
@@ -21,6 +21,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 
 * [ ] **Subdomain Routing:** Public-facing author sites hosted on wildcards (`handle.ourdomain.com`) or custom domains, displaying only public posts.
 * [x] **Public Visibility Filter:** Base engine logic that separates publicly accessible blog posts from platform-only content.
+* [ ] **Pen Name Profiles:** Public profile page per pen name showing paginated public posts, short bio/description, and avatar per `PenName`.
 * ## Discovery & Taxonomy
 
 * [ ] **Sitemap:** Surely there is a sitemap generator in Django or something?
