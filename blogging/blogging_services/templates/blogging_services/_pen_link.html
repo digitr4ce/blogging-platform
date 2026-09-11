@@ -1,0 +1,1 @@
+{% if pen.display_nickname == "(N/A)" %}{{ pen.display_nickname }}{% else %}<a href="{% url 'pen_profile' pen.nickname %}">{{ pen.display_nickname }}</a>{% endif %}

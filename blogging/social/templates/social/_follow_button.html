@@ -1,0 +1,17 @@
+<div id="follow-{{ pen.nickname }}{% if post %}-{{ post.pk }}{% endif %}">
+{% if is_following or pen.id in following_ids %}
+<form method="post" action="{% url 'social:unfollow_pen' pen.nickname %}" hx-post="{% url 'social:unfollow_pen' pen.nickname %}" hx-target="#follow-{{ pen.nickname }}{% if post %}-{{ post.pk }}{% endif %}" hx-swap="outerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button type="submit">Following</button>
+</form>
+{% elif is_pending or pen.id in pending_ids %}
+<button type="button" disabled>Requested</button>
+{% else %}
+<form method="post" action="{% url 'social:follow_pen' pen.nickname %}" hx-post="{% url 'social:follow_pen' pen.nickname %}" hx-target="#follow-{{ pen.nickname }}{% if post %}-{{ post.pk }}{% endif %}" hx-swap="outerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button type="submit">Follow</button>
+</form>
+{% endif %}
+</div>

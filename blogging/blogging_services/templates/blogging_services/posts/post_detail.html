@@ -33,12 +33,31 @@
     <h2>{{ object.title }}</h2>
     <p>
         <small>
-            by {{ object.pen_name.display_nickname }}
+            by {% include "blogging_services/_pen_link.html" with pen=object.pen_name %}
             {% if object.visibility == "logged_in" %} logged-in only{% endif %}
             <time datetime="{{ object.published_at|date:'c' }}">Published {{ object.published_at|date:"M j, Y" }}</time>
             {% if object.updated_at|date:"U" != object.published_at|date:"U" %} <time datetime="{{ object.updated_at|date:'c' }}">Updated {{ object.updated_at|date:"M j, Y" }}</time>{% endif %}
         </small>
     </p>
+    {% if user.is_authenticated and not is_self %}
+    <div id="follow-{{ object.pen_name.nickname }}">
+      {% if is_following %}
+      <form method="post" action="{% url 'social:unfollow_pen' object.pen_name.nickname %}" hx-post="{% url 'social:unfollow_pen' object.pen_name.nickname %}" hx-target="#follow-{{ object.pen_name.nickname }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit">Following</button>
+      </form>
+      {% elif is_pending %}
+      <button type="button" disabled>Requested</button>
+      {% else %}
+      <form method="post" action="{% url 'social:follow_pen' object.pen_name.nickname %}" hx-post="{% url 'social:follow_pen' object.pen_name.nickname %}" hx-target="#follow-{{ object.pen_name.nickname }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.path }}">
+        <button type="submit">Follow</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
     <p><em>{{ object.description }}</em></p>
     <div>{{ object.content|safe }}</div>
     <footer>

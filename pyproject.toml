@@ -11,3 +11,6 @@ dependencies = [
     "django-htmx>=1.29.0",
     "django-prose-editor[sanitize]>=0.27.2",
 ]
+
+[tool.ruff]
+exclude = ["blogging/**/migrations", ".venv"]

@@ -1,10 +1,24 @@
 {% extends "blogging_services/_base.html" %}
-{% block title %}Home{% endblock %}
+{% block title %}Home — Community Feed{% endblock %}
 {% block content %}
 <h1>Welcome to Bloggin-Platform</h1>
-<p>Community posts from all writers will appear here.</p>
+<p>Community feed — posts from pens you follow. <a href="{% url 'post_list' %}">Discover all public posts →</a></p>
 <section>
   <h2>Community Feed</h2>
-  <p><em>Placeholder — no posts yet. Check back soon!</em></p>
+  {% for post in posts %}
+  <div>
+    <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+    <p>
+      <small>
+        by {% include "blogging_services/_pen_link.html" with pen=post.pen_name %}
+        <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
+      </small>
+    </p>
+    <p>{{ post.description }}</p>
+  </div>
+  {% empty %}
+  <p><em>No posts yet. Follow pens to populate your feed — try <a href="{% url 'post_list' %}">Discover</a>.</em></p>
+  {# TODO: when topics/tags implemented, also show subscribed topic union here #}
+  {% endfor %}
 </section>
 {% endblock %}

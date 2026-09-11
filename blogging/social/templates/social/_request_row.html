@@ -1,0 +1,6 @@
+<div id="request-{{ req.pk }}">
+<p>
+{% if label %}{{ label }} {% include "blogging_services/_pen_link.html" with pen=req.requester %}
+{% else %}{% include "blogging_services/_pen_link.html" with pen=req.requester %} wants to follow {{ req.target.display_nickname }}{% endif %}
+</p>
+</div>

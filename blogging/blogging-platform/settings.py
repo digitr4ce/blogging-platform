@@ -12,7 +12,6 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import environ
 import os
-from pathlib import Path
 
 env = environ.Env(
     DEBUG=(bool, False)
@@ -46,6 +45,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'users.apps.UsersConfig',
     'blogging_services.apps.BloggingServicesConfig',
+    'social.apps.SocialConfig',
     'django_htmx',
     'django_prose_editor',
 ]
@@ -132,6 +132,9 @@ STATIC_URL = 'static/'
 
 LOGIN_REDIRECT_URL = 'index'
 LOGOUT_REDIRECT_URL = 'index'
+
+# Social: follow-request backoff after DECLINED (base * attempt_count, configurable per deployment)
+FOLLOW_BACKOFF_DAYS = 15
 
 
 # Email

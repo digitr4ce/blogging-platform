@@ -1,11 +1,12 @@
 import uuid
+from typing import ClassVar
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
-
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.urls import reverse
 
 from .fields import EncryptedJSONField
 
@@ -37,8 +38,26 @@ class PenName(models.Model):
         SUSPENDED = "suspended", "suspended"
         PENDING_DELETION = "pending_deletion", "pending_deletion"
 
+    class FollowPrivacy(models.TextChoices):
+        PUBLIC = "public", "Public"
+        PRIVATE = "private", "Private"
+
+    class MessagePrivacy(models.TextChoices):
+        ANYONE = "anyone", "Anyone"
+        FOLLOWING_ONLY = "following_only", "Following only"
+        FOLLOWERS_ONLY = "followers_only", "Followers only"
+        MUTUAL = "mutual", "Mutual"
+        NONE = "none", "None"
+
     status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE, db_index=True)
     deletion_scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    bio = models.TextField(blank=True, max_length=500)
+    follow_privacy = models.CharField(
+        max_length=16, choices=FollowPrivacy.choices, default=FollowPrivacy.PRIVATE, db_index=True
+    )
+    message_privacy = models.CharField(
+        max_length=16, choices=MessagePrivacy.choices, default=MessagePrivacy.ANYONE, db_index=True
+    )
 
     # TODO: Consider making DB changes for pending deletion, hardening this layer.
     @property
@@ -46,6 +65,9 @@ class PenName(models.Model):
         if self.status in (self.Status.PENDING_DELETION, self.Status.SUSPENDED):
             return "(N/A)"
         return self.nickname
+
+    def get_absolute_url(self):
+        return reverse("pen_profile", kwargs={"pen_slug": self.nickname})
 
     def __str__(self):
         return self.display_nickname
@@ -72,7 +94,7 @@ class SecurityLog(models.Model):
     reason = models.TextField(blank=True)
 
     class Meta:
-        ordering = ["-timestamp"]
+        ordering: ClassVar[list] = ["-timestamp"]
 
     def __str__(self):
         return f"{self.timestamp} {self.actor} -> {self.target_user} {self.action}"

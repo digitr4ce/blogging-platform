@@ -1,0 +1,5 @@
+<form method="post" action="{% url url_name req.pk %}" hx-post="{% url url_name req.pk %}" hx-target="#request-{{ req.pk }}" hx-swap="outerHTML">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.path }}">
+  <button type="submit" {% if title %}title="{{ title }}"{% endif %}>{{ label }}</button>
+</form>
