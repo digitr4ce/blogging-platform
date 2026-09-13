@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
     'users.apps.UsersConfig',
     'blogging_services.apps.BloggingServicesConfig',
     'social.apps.SocialConfig',
@@ -85,12 +86,8 @@ WSGI_APPLICATION = 'blogging-platform.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-# TODO: Use env variables https://django-environ.readthedocs.io/en/latest/quickstart.html
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR + '/db.sqlite3',
-    }
+    'default': env.db('DATABASE_URL'),
 }
 
 

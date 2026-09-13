@@ -32,20 +32,10 @@
 <div class="wrap">
 <header>
   <h1>Social Layer — Remaining Tasks</h1>
-  <p>Implemented: <code class="inline">social</code> app, <code class="inline">PenName.bio/follow_privacy/message_privacy</code>, <code class="inline">Follow</code>/<code class="inline">FollowRequest</code> (per-pen, backoff via <code class="inline">settings.FOLLOW_BACKOFF_DAYS</code>), feeds <code class="inline">GET /</code> following + <code class="inline">GET /blog/</code> Discover, profiles <code class="inline">/<pen>/</code>, follow buttons + inbox via <code class="inline">_pen_link.html</code>/<code class="inline">_follow_button.html</code>. Below are remaining items.</p>
+  <p>Implemented: <code class="inline">social</code> app, <code class="inline">PenName.bio/follow_privacy/message_privacy</code>, <code class="inline">Follow</code>/<code class="inline">FollowRequest</code> (per-pen, backoff via <code class="inline">settings.FOLLOW_BACKOFF_DAYS</code>), feeds <code class="inline">GET /</code> following + <code class="inline">GET /blog/</code> Discover, profiles <code class="inline">/<pen>/</code>, follow buttons + inbox via <code class="inline">_pen_link.html</code>/<code class="inline">_follow_button.html</code>, <code class="inline">postgres</code> (pure <code class="inline">psycopg[binary] + django.contrib.postgres</code>, <code class="inline">DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform</code>) + <code class="inline">docker-compose.yml</code> <code class="inline">postgres:16-alpine</code>. Below are remaining items.</p>
 </header>
 
-<h2>1. Persistence — Postgres</h2>
-<div class="card">
-  <p class="muted">Current <code class="inline">settings.py:89</code> uses <code class="inline">sqlite3</code>. Full-text search (<code class="inline">TODO.md:29</code>) and tag indexing require Postgres.</p>
-<pre>Dependencies: psycopg[binary] &gt;= 3.2
-INSTALLED_APPS: django.contrib.postgres
-DATABASES: env.db("DATABASE_URL")  # postgresql://user:password@127.0.0.1:5432/blogging
-.env: DATABASE_URL=postgresql://user:password@localhost:5432/blogging_platform</pre>
-  <p class="muted">Migration is via <code class="inline">makemigrations</code> / <code class="inline">migrate</code>. Existing SQLite data requires dump or fresh database. <code class="inline">UUIDField</code> is Postgres-native.</p>
-</div>
-
-<h2>2. Tags</h2>
+<h2>1. Tags</h2>
 <div class="card">
   <p>Tags are stored in a separate normalized table. This enables tag pages, subscription integrity, trending counts, and renames without rewriting post rows.</p>
 <pre>social.Tag(name SlugField(max_length=64, unique=True))  # lowercased
@@ -63,21 +53,21 @@ Trending:
   Tag.objects.annotate(post_count=Count("posttag")).order_by("-post_count")</pre>
 </div>
 
-<h2>3. Block / Mute</h2>
+<h2>2. Block / Mute</h2>
 <div class="card">
 <pre>Block(blocker FK PenName, blocked FK PenName, UniqueConstraint(blocker, blocked), CASCADE)
 Mute(muter FK PenName, muted FK PenName, UniqueConstraint(muter, muted), CASCADE)</pre>
   <p>Block hides posts, prevents follows, messages, and comments. Mute hides from feeds only. Both are per <code>PenName</code> (each pen is its own user).</p>
 </div>
 
-<h2>4. Topic subscription</h2>
+<h2>3. Topic subscription</h2>
 <div class="card">
 <pre>TopicSubscription(pen_name FK PenName, tag FK social.Tag,
                   UniqueConstraint(pen_name, tag))</pre>
   <p>Unified feed toggle: <code>following</code> (pen IDs), <code>topics</code> (tag IDs), <code>both</code> (<code>Q(pen_name__in=…) | Q(tags__in=…)</code>) — extend <code>blogging_services/views.py:index</code> union.</p>
 </div>
 
-<h2>5. Private messages</h2>
+<h2>4. Private messages</h2>
 <div class="card">
 <pre>Conversation(subject CharField(120, blank=True), topic CharField(blank=True), created_at, updated_at)
 ConversationParticipant(conversation FK, pen_name FK, last_read_at nullable, unique conversation+pen_name)
@@ -90,7 +80,7 @@ Message(conversation FK CASCADE, sender FK PenName CASCADE, parent FK Message SE
   <p>On report, the full conversation thread is copied in plaintext to the moderation queue (<code>users/models.py:65</code> <code>SecurityLog</code> / <code>TODO.md:12</code>).</p>
 </div>
 
-<h2>6. URLs — Remaining</h2>
+<h2>5. URLs — Remaining</h2>
 <div class="card">
 <pre>blogging_services/urls.py
   path("discover/",   DiscoverView,         name="discover")  # alias for /blog/
@@ -102,33 +92,7 @@ social/urls.py
   <p><code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> — reserved URL segments.</p>
 </div>
 
-<h2>7. Docker &amp; Compose</h2>
-<div class="card">
-  <p>Containerize Postgres for one-command setup. No custom app image required for MVP — run Django on host, Postgres in Compose.</p>
-<pre>docker-compose.yml (project root)
-  services:
-    db:
-      image: postgres:16-alpine
-      restart: unless-stopped
-      environment:
-        POSTGRES_DB: blogging_platform
-        POSTGRES_USER: blogging
-        POSTGRES_PASSWORD: blogging
-      ports: ["5432:5432"]
-      volumes: [pgdata:/var/lib/postgresql/data]
-      healthcheck:
-        test: ["CMD-SHELL", "pg_isready -U blogging -d blogging_platform"]
-        interval: 5s
-        retries: 5
-  volumes:
-    pgdata:</pre>
-<pre>.env (blogging/.env)
-  DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform
-  SECRET_KEY=…
-  FERNET_KEY=…
-  DEBUG=True</pre>
-  <p>Run: <code>docker compose up -d db</code> → <code>uv run python blogging/manage.py migrate</code>.</p>
-</div>
+
 
 </div>
 </body>
