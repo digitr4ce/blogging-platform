@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
+from django.utils.text import slugify
 
 from .models import PenName, User
 
@@ -11,7 +12,17 @@ class UserRegisterForm(UserCreationForm):
         fields = ["username"]
 
 
+RESERVED_NICKNAMES = {"blog", "editor", "tags", "social", "users", "accounts", "inbox", "discover", "admin"}
+
+
 class PenNameForm(forms.ModelForm):
     class Meta:
         model = PenName
         fields = ["nickname"]
+
+    def clean_nickname(self):
+        nickname = self.cleaned_data.get("nickname", "")
+
+        if slugify(nickname).lower() in RESERVED_NICKNAMES:
+            raise forms.ValidationError("This nickname is reserved.")
+        return nickname

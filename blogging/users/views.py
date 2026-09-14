@@ -18,7 +18,7 @@ def register(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            return redirect(next_url or "post_list")
+            return redirect(next_url or "discover")
     else:
         form = UserRegisterForm()
     return render(request, "registration/register.html", {"form": form, "next": next_url})
@@ -53,8 +53,10 @@ def create_pen_name(request):
                     status=PenName.Status.ACTIVE,
                 )
                 profile.pen_name_ids = ids + [str(pen_name.pk)]
+                if not profile.selected_pen_name_id:
+                    profile.selected_pen_name_id = str(pen_name.pk)
                 profile.save()
-            return redirect("post_list")
+            return redirect("discover")
     else:
         form = PenNameForm()
     return render(request, "users/pen_name_form.html", {"form": form})
@@ -73,7 +75,7 @@ def deactivate_pen_name(request, pk):
             status=PenName.Status.PENDING_DELETION,
             deletion_scheduled_at=timezone.now() + timedelta(days=30),
         )
-    return redirect(request.POST.get("next") or "post_list")
+    return redirect(request.POST.get("next") or "discover")
 
 
 @login_required
@@ -85,4 +87,4 @@ def recover_pen_name(request, pk):
     pen_name.status = PenName.Status.ACTIVE
     pen_name.deletion_scheduled_at = None
     pen_name.save()
-    return redirect(request.POST.get("next") or "post_list")
+    return redirect(request.POST.get("next") or "discover")

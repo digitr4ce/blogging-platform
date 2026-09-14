@@ -27,7 +27,7 @@ class Command(BaseCommand):
         stripped = 0
         for profile in UserProfile.objects.iterator():
             ids = profile.pen_name_ids
-            new_ids = [i for i in ids if i not in purged_ids]
+            new_ids = [pen_id for pen_id in ids if pen_id not in purged_ids]
             if len(new_ids) != len(ids):
                 profile.pen_name_ids = new_ids
                 if profile.selected_pen_name_id in purged_ids:

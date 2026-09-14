@@ -1,10 +1,17 @@
 {% extends "blogging_services/_base.html" %}
+{% load static %}
 {% block title %}Add a post{% endblock %}
 {% block extra_head %}{{ form.media }}{% endblock %}
 {% block content %}
   <h1>Add a post</h1>
-  <form method="POST">{% csrf_token %}
+  <form method="POST" id="post-form" x-data="tagChips()">{% csrf_token %}
       {{ form.as_p }}
+      <div id="chips">
+        <template x-for="slug in chips" :key="slug">
+          <span class="chip"><span x-text="slug"></span><button type="button" @click="remove(slug)" :aria-label="'remove ' + slug">×</button></span>
+        </template>
+      </div>
       <button type="submit">Publish</button>
   </form>
 {% endblock %}
+{% block extra_js %}<script src="{% static 'blogging_services/tag_chips.js' %}"></script>{% endblock %}

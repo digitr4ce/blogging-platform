@@ -2,27 +2,7 @@
 {% block title %}{{ object.title }} | {{ object.pen_name.display_nickname }}{% endblock %}
 {% block extra_head %}
 {% if object.visibility == "public" %}
-<link rel="canonical" href="{{ request.build_absolute_uri }}" />
-<meta name="description" content="{{ object.description }}" />
-<meta property="og:title" content="{{ object.title }}" />
-<meta property="og:description" content="{{ object.description }}" />
-<meta property="og:url" content="{{ request.build_absolute_uri }}" />
-<meta property="og:type" content="article" />
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  "headline": "{{ object.title|escapejs }}",
-  "description": "{{ object.description|escapejs }}",
-  "datePublished": "{{ object.published_at|date:'c' }}",
-  "dateModified": "{{ object.updated_at|date:'c' }}",
-  "author": {
-    "@type": "Person",
-    "name": "{{ object.pen_name.display_nickname|escapejs }}"
-  },
-  "url": "{{ request.build_absolute_uri|escapejs }}"
-}
-</script>
+{% include "blogging_services/_ld_blogposting.html" %}
 {% else %}
 <meta name="robots" content="noindex, nofollow" />
 {% endif %}
@@ -40,23 +20,12 @@
         </small>
     </p>
     {% if user.is_authenticated and not is_self %}
-    <div id="follow-{{ object.pen_name.nickname }}">
-      {% if is_following %}
-      <form method="post" action="{% url 'social:unfollow_pen' object.pen_name.nickname %}" hx-post="{% url 'social:unfollow_pen' object.pen_name.nickname %}" hx-target="#follow-{{ object.pen_name.nickname }}" hx-swap="outerHTML">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.path }}">
-        <button type="submit">Following</button>
-      </form>
-      {% elif is_pending %}
-      <button type="button" disabled>Requested</button>
-      {% else %}
-      <form method="post" action="{% url 'social:follow_pen' object.pen_name.nickname %}" hx-post="{% url 'social:follow_pen' object.pen_name.nickname %}" hx-target="#follow-{{ object.pen_name.nickname }}" hx-swap="outerHTML">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.path }}">
-        <button type="submit">Follow</button>
-      </form>
-      {% endif %}
-    </div>
+    {% include "social/_follow_button.html" with pen=object.pen_name is_following=is_following is_pending=is_pending %}
+    {% endif %}
+    {% if object.tags.all %}
+    <ul aria-label="Tags">
+      {% for tag in object.tags.all %}<li><a href="{% url 'tag_feed' tag.name %}">{{ tag.name }}</a></li>{% endfor %}
+    </ul>
     {% endif %}
     <p><em>{{ object.description }}</em></p>
     <div>{{ object.content|safe }}</div>

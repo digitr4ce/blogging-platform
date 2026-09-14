@@ -1,0 +1,13 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}{{ tag.name }} - Tag Feed{% endblock %}
+{% block extra_head %}
+{% include "blogging_services/_ld_collection.html" with ld_name=tag.name ld_description="Posts tagged "|add:tag.name ld_posts=object_list %}
+{% endblock %}
+{% block content %}
+<h1>{{ tag.name }}</h1>
+{% if user.is_authenticated %}
+{% include "social/_tag_subscribe_button.html" with tag=tag is_subscribed=is_subscribed %}
+{% endif %}
+{% include "blogging_services/_trending_tags.html" %}
+{% include "blogging_services/_post_list.html" with posts=object_list empty_message="No posts with this tag yet." %}
+{% endblock %}

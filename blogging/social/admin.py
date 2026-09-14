@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Follow, FollowRequest
+from .models import Follow, FollowRequest, PostTag, Tag, TopicSubscription
 
 
 @admin.register(Follow)
@@ -26,3 +26,21 @@ class FollowAdmin(admin.ModelAdmin):
 class FollowRequestAdmin(admin.ModelAdmin):
     list_display = ("requester", "target", "status", "created_at", "expires_at", "attempt_count")
     list_filter = ("status",)
+
+
+@admin.register(Tag)
+class TagAdmin(admin.ModelAdmin):
+    list_display = ("name",)
+    search_fields = ("name",)
+
+
+@admin.register(PostTag)
+class PostTagAdmin(admin.ModelAdmin):
+    list_display = ("post", "tag")
+    list_filter = ("tag__name",)
+
+
+@admin.register(TopicSubscription)
+class TopicSubscriptionAdmin(admin.ModelAdmin):
+    list_display = ("pen_name", "tag", "created_at")
+    list_filter = ("created_at",)

@@ -1,5 +1,5 @@
 {% extends "blogging_services/_base.html" %}
-{% block title %}{{ object.display_nickname }} — Profile{% endblock %}
+{% block title %}{{ object.display_nickname }} - Profile{% endblock %}
 {% block extra_head %}
 <link rel="canonical" href="{{ request.build_absolute_uri }}" />
 {% endblock %}
@@ -9,23 +9,7 @@
 <p>{{ object.bio }}</p>
 {% endif %}
 {% if user.is_authenticated and not is_self %}
-<div id="follow-{{ object.nickname }}">
-{% if is_following %}
-<form method="post" action="{% url 'social:unfollow_pen' object.nickname %}" hx-post="{% url 'social:unfollow_pen' object.nickname %}" hx-target="#follow-{{ object.nickname }}" hx-swap="outerHTML">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.path }}">
-  <button type="submit">Following</button>
-</form>
-{% elif is_pending %}
-<button type="button" disabled>Requested</button>
-{% else %}
-<form method="post" action="{% url 'social:follow_pen' object.nickname %}" hx-post="{% url 'social:follow_pen' object.nickname %}" hx-target="#follow-{{ object.nickname }}" hx-swap="outerHTML">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.path }}">
-  <button type="submit">Follow</button>
-</form>
-{% endif %}
-</div>
+{% include "social/_follow_button.html" with pen=object is_following=is_following is_pending=is_pending %}
 {% endif %}
 <h2>Posts by {{ object.display_nickname }}</h2>
 {% for post in posts %}

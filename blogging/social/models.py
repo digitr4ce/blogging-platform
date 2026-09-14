@@ -2,7 +2,10 @@ import uuid
 from typing import ClassVar
 
 from django.db import models
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.text import slugify
 
 
 class Follow(models.Model):
@@ -80,3 +83,71 @@ class FollowRequest(models.Model):
 
     def __str__(self):
         return f"{self.requester_id} -> {self.target_id} {self.status}"
+
+
+class Tag(models.Model):
+    name = models.SlugField(max_length=64, unique=True, db_index=True)
+
+    def save(self, *args, **kwargs):
+        if self.name:
+            self.name = slugify(self.name).lower()[:64]
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class PostTag(models.Model):
+    post = models.ForeignKey(
+        "blogging_services.Post",
+        on_delete=models.CASCADE,
+        related_name="post_tags",
+    )
+    tag = models.ForeignKey(
+        Tag,
+        on_delete=models.CASCADE,
+        related_name="posttag",
+    )
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["post", "tag"], name="unique_post_tag"),
+        ]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["tag"]),
+        ]
+
+    def __str__(self):
+        return f"{self.post_id} -> {self.tag_id}"
+
+
+class TopicSubscription(models.Model):
+    pen_name = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="topic_subscriptions",
+    )
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name="subscribers")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["pen_name", "tag"], name="unique_topic_subscription"),
+        ]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["pen_name"]),
+            models.Index(fields=["tag"]),
+        ]
+
+    def __str__(self):
+        return f"{self.pen_name_id} -> {self.tag_id}"
+
+
+@receiver(post_delete, sender=PostTag)
+def _delete_orphan_tag_on_posttag_delete(sender, instance, **kwargs):
+    Tag.objects.filter(pk=instance.tag_id, posttag__isnull=True).delete()
+
+
+@receiver(post_delete, sender="blogging_services.Post")
+def _delete_orphan_tags_on_post_delete(sender, instance, **kwargs):
+    Tag.objects.filter(posttag__isnull=True).delete()

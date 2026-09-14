@@ -1,0 +1,28 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Tags - Browse{% endblock %}
+{% block content %}
+<h1>Tags</h1>
+{% if tags %}
+<ul>
+  {% for tag in tags %}
+  <li>
+    <a href="{% url 'tag_feed' tag.name %}">{{ tag.name }}</a> ({{ tag.post_count }})
+    {% if user.is_authenticated %}
+      {% if tag.id in subscribed_tag_ids %}
+        <form method="post" action="{% url 'social:tag_unsubscribe' tag.name %}">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Subscribed</button>
+        </form>
+      {% else %}
+        <form method="post" action="{% url 'social:tag_subscribe' tag.name %}">
+          {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}"><button type="submit">Subscribe</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No tags yet. Create a post with tags.</p>
+{% endif %}
+<p><a href="{% url 'discover' %}">Back to Discover</a></p>
+{% endblock %}

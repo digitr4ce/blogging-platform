@@ -1,0 +1,21 @@
+<link rel="canonical" href="{{ request.build_absolute_uri }}" />
+<meta name="description" content="{{ object.description }}" />
+<meta property="og:title" content="{{ object.title }}" />
+<meta property="og:description" content="{{ object.description }}" />
+<meta property="og:url" content="{{ request.build_absolute_uri }}" />
+<meta property="og:type" content="article" />
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "{{ object.title|escapejs }}",
+  "description": "{{ object.description|escapejs }}",
+  "datePublished": "{{ object.published_at|date:'c' }}",
+  "dateModified": "{{ object.updated_at|date:'c' }}",
+  "author": {
+    "@type": "Person",
+    "name": "{{ object.pen_name.display_nickname|escapejs }}"
+  },
+  "url": "{{ request.build_absolute_uri|escapejs }}"
+}
+</script>

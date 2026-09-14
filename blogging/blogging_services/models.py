@@ -42,6 +42,13 @@ class Post(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     published_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
+    tags = models.ManyToManyField(
+        "social.Tag",
+        through="social.PostTag",
+        related_name="posts",
+        blank=True,
+    )
+
     class Meta:
         ordering = ["-published_at", "-created_at"]
         constraints = [

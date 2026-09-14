@@ -11,7 +11,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 from users.models import PenName, UserProfile
 
-from .models import Follow, FollowRequest
+from .models import Follow, FollowRequest, Tag, TopicSubscription
 
 
 def _get_selected_pen(user):
@@ -172,3 +172,28 @@ class FollowRequestListView(LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["pen"] = _get_selected_pen(self.request.user)
         return context
+
+
+def _tag_button_response(request, tag, is_subscribed, fallback="/"):
+    if request.htmx:
+        return render(request, "social/_tag_subscribe_button.html", {"tag": tag, "is_subscribed": is_subscribed})
+    return redirect(request.POST.get("next") or fallback)
+
+
+# Explicit subscribe/unsubscribe to prevent race conditions on fast double-clicks.
+@login_required
+@require_POST
+@with_selected_pen
+def subscribe_tag(request, actor_pen, tag):
+    tag_obj = get_object_or_404(Tag, name=tag)
+    TopicSubscription.objects.get_or_create(pen_name=actor_pen, tag=tag_obj)
+    return _tag_button_response(request, tag_obj, True, fallback=f"/tags/{tag_obj.name}/")
+
+
+@login_required
+@require_POST
+@with_selected_pen
+def unsubscribe_tag(request, actor_pen, tag):
+    tag_obj = get_object_or_404(Tag, name=tag)
+    TopicSubscription.objects.filter(pen_name=actor_pen, tag=tag_obj).delete()
+    return _tag_button_response(request, tag_obj, False, fallback=f"/tags/{tag_obj.name}/")
