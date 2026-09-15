@@ -25,8 +25,9 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * ## Discovery & Taxonomy
 
 * [ ] **Sitemap:** Surely there is a sitemap generator in Django or something?
-* [~] **Hashtag System:** Plain-text tagging (`#philosophy`, `#cyberpunk`, `#essays`) for flat, tag-based aggregation feeds.
-* [~] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed, and automated RSS/Atom feeds per pen name.
+* [x] **Hashtag System:** Plain-text tagging (`philosophy`, `cyberpunk`, `essays`) for flat, tag-based aggregation feeds.
+* [x] **Global & Feed Discovery:** Chronological "Recent Posts" global feed, "Trending Tags" feed.
+* [ ] **RSS**: Automated RSS and Atom feeds?
 * [ ] **Basic Search:** Full-text PostgreSQL search across post titles, content, and hashtags.
 * [x] **Followers and following system:** Subscribe to other users. Main view is their posts. Clicking _Discover_ has to be a decision taken by the user.
 * [ ] **Moderate your followers and following pages:** Single page to remove following and followers, including follow requests you send, and to quickly see everyone you follow or who follows you.

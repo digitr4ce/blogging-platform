@@ -32,42 +32,17 @@
 <div class="wrap">
 <header>
   <h1>Social Layer - Remaining Tasks</h1>
-  <p>Implemented: <code class="inline">social</code> app, <code class="inline">PenName.bio/follow_privacy/message_privacy</code>, <code class="inline">Follow</code>/<code class="inline">FollowRequest</code> (per-pen, backoff via <code class="inline">settings.FOLLOW_BACKOFF_DAYS</code>), feeds <code class="inline">GET /</code> following + <code class="inline">GET /blog/</code> Discover, profiles <code class="inline">/<pen>/</code>, follow buttons + inbox via <code class="inline">_pen_link.html</code>/<code class="inline">_follow_button.html</code>, <code class="inline">postgres</code> (pure <code class="inline">psycopg[binary] + django.contrib.postgres</code>, <code class="inline">DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform</code>) + <code class="inline">docker-compose.yml</code> <code class="inline">postgres:16-alpine</code>. Below are remaining items.</p>
+  <p>Implemented: <code class="inline">social</code> app, <code class="inline">PenName.bio/follow_privacy/message_privacy</code>, <code class="inline">Follow</code>/<code class="inline">FollowRequest</code> (per-pen, backoff via <code class="inline">settings.FOLLOW_BACKOFF_DAYS</code>), feeds <code class="inline">GET /</code> following + <code class="inline">GET /blog/</code> Discover, profiles <code class="inline">/<pen>/</code>, follow buttons + inbox via <code class="inline">_pen_link.html</code>/<code class="inline">_follow_button.html</code>, <code class="inline">postgres</code> (pure <code class="inline">psycopg[binary] + django.contrib.postgres</code>, <code class="inline">DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform</code>) + <code class="inline">docker-compose.yml</code> <code class="inline">postgres:16-alpine</code>, <code class="inline">social.Tag</code>/<code class="inline">PostTag</code> (<code class="inline">SlugField</code> + M2M), <code class="inline">TopicSubscription</code> + <code class="inline">tags/&lt;slug&gt;/subscribe</code> toggle + unified <code class="inline">mode=both|following|topics</code> feed, <code class="inline">PostForm</code> Alpine <code class="inline">tagChips</code> (<code class="inline">x-model</code>/<code class="inline">x-init</code> + <code class="inline">slugify</code> dedup), <code class="inline">TrendingTagsMixin</code>/<code class="inline">_trending_tags.html</code>/<code class="inline">tag_list</code>, <code class="inline">CollectionPage</code> + <code class="inline">BlogPosting</code> JSON-LD (<code class="inline">_ld_collection.html</code>/<code class="inline">_ld_blogposting.html</code>). Below are remaining items.</p>
 </header>
 
-<h2>1. Tags</h2>
-<div class="card">
-  <p>Tags are stored in a separate normalized table. This enables tag pages, subscription integrity, trending counts, and renames without rewriting post rows.</p>
-<pre>social.Tag(name SlugField(max_length=64, unique=True))  # lowercased
-social.PostTag(post FK blogging_services.Post CASCADE, tag FK social.Tag CASCADE,
-               unique_together post+tag, index tag)
-Post - no ArrayField; relation via tags ManyToMany through PostTag</pre>
-  <p>Input is a separate field on the post form. Pressing Enter adds a chip. Values are lowercased and slugified. No <code class="inline">#</code> parsing in content.</p>
-<pre>PostForm: tags field (chips) → clean_tags(): [slugify(t).lower() for t in tags]
-Post.save(): sync PostTag rows (create missing, delete stale)</pre>
-  <p>Queries:</p>
-<pre>All posts with a tag:
-  Post.objects.filter(tags__name="philosophy", visibility=PUBLIC, published_at__lte=now())
-
-Trending:
-  Tag.objects.annotate(post_count=Count("posttag")).order_by("-post_count")</pre>
-</div>
-
-<h2>2. Block / Mute</h2>
+<h2>1. Block / Mute</h2>
 <div class="card">
 <pre>Block(blocker FK PenName, blocked FK PenName, UniqueConstraint(blocker, blocked), CASCADE)
 Mute(muter FK PenName, muted FK PenName, UniqueConstraint(muter, muted), CASCADE)</pre>
   <p>Block hides posts, prevents follows, messages, and comments. Mute hides from feeds only. Both are per <code>PenName</code> (each pen is its own user).</p>
 </div>
 
-<h2>3. Topic subscription</h2>
-<div class="card">
-<pre>TopicSubscription(pen_name FK PenName, tag FK social.Tag,
-                  UniqueConstraint(pen_name, tag))</pre>
-  <p>Unified feed toggle: <code>following</code> (pen IDs), <code>topics</code> (tag IDs), <code>both</code> (<code>Q(pen_name__in=…) | Q(tags__in=…)</code>) - extend <code>blogging_services/views.py:index</code> union.</p>
-</div>
-
-<h2>4. Private messages</h2>
+<h2>2. Private messages</h2>
 <div class="card">
 <pre>Conversation(subject CharField(120, blank=True), topic CharField(blank=True), created_at, updated_at)
 ConversationParticipant(conversation FK, pen_name FK, last_read_at nullable, unique conversation+pen_name)
@@ -80,16 +55,16 @@ Message(conversation FK CASCADE, sender FK PenName CASCADE, parent FK Message SE
   <p>On report, the full conversation thread is copied in plaintext to the moderation queue (<code>users/models.py:65</code> <code>SecurityLog</code> / <code>TODO.md:12</code>).</p>
 </div>
 
-<h2>5. URLs - Remaining</h2>
+<h2>3. URLs - Remaining</h2>
 <div class="card">
-<pre>blogging_services/urls.py
-  path("discover/",   DiscoverView,         name="discover")  # alias for /blog/
-  path("tags/&lt;slug:tag&gt;/", TagFeedView, name="tag_feed")
-
-social/urls.py
-  pen/&lt;str:pen_slug&gt;/block/  pen/.../mute/
-  tags/subscribe/  inbox/  inbox/&lt;uuid:conv_id&gt;/  inbox/&lt;uuid:conv_id&gt;/reply/  report/&lt;uuid:conv_id&gt;/</pre>
-  <p><code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> - reserved URL segments.</p>
+<pre>social/urls.py
+  pen/&lt;str:pen_slug&gt;/block/
+  pen/&lt;str:pen_slug&gt;/mute/
+  inbox/
+  inbox/&lt;uuid:conv_id&gt;/
+  inbox/&lt;uuid:conv_id&gt;/reply/
+  report/&lt;uuid:conv_id&gt;/</pre>
+  <p><code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> - reserved URL segments (done at <code class="inline">users/forms.py:14</code>).</p>
 </div>
 
 
