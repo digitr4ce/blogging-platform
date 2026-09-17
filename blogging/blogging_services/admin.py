@@ -5,7 +5,14 @@ from .models import Post
 
 @admin.register(Post)
 class PostAdmin(admin.ModelAdmin):
-    list_display = ("title", "pen_name", "visibility", "slug", "published_at", "created_at")
+    list_display = (
+        "title",
+        "pen_name",
+        "visibility",
+        "slug",
+        "published_at",
+        "created_at",
+    )
     list_filter = ("visibility", "pen_name__status")
     prepopulated_fields = {"slug": ("title",)}
     readonly_fields = ("created_at", "updated_at")

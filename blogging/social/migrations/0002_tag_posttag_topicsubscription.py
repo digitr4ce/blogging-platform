@@ -7,42 +7,109 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('blogging_services', '0001_initial'),
-        ('social', '0001_initial'),
-        ('users', '0001_initial'),
+        ("blogging_services", "0001_initial"),
+        ("social", "0001_initial"),
+        ("users", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Tag',
+            name="Tag",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('name', models.SlugField(max_length=64, unique=True)),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("name", models.SlugField(max_length=64, unique=True)),
             ],
         ),
         migrations.CreateModel(
-            name='PostTag',
+            name="PostTag",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('post', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='post_tags', to='blogging_services.post')),
-                ('tag', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='posttag', to='social.tag')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "post",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="post_tags",
+                        to="blogging_services.post",
+                    ),
+                ),
+                (
+                    "tag",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="posttag",
+                        to="social.tag",
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['tag'], name='social_post_tag_id_b4b411_idx')],
-                'constraints': [models.UniqueConstraint(fields=('post', 'tag'), name='unique_post_tag')],
+                "indexes": [
+                    models.Index(fields=["tag"], name="social_post_tag_id_b4b411_idx")
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("post", "tag"), name="unique_post_tag"
+                    )
+                ],
             },
         ),
         migrations.CreateModel(
-            name='TopicSubscription',
+            name="TopicSubscription",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('pen_name', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='topic_subscriptions', to='users.penname')),
-                ('tag', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='subscribers', to='social.tag')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                (
+                    "pen_name",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="topic_subscriptions",
+                        to="users.penname",
+                    ),
+                ),
+                (
+                    "tag",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="subscribers",
+                        to="social.tag",
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['pen_name'], name='social_topi_pen_nam_b75f02_idx'), models.Index(fields=['tag'], name='social_topi_tag_id_e332a7_idx')],
-                'constraints': [models.UniqueConstraint(fields=('pen_name', 'tag'), name='unique_topic_subscription')],
+                "indexes": [
+                    models.Index(
+                        fields=["pen_name"], name="social_topi_pen_nam_b75f02_idx"
+                    ),
+                    models.Index(fields=["tag"], name="social_topi_tag_id_e332a7_idx"),
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("pen_name", "tag"), name="unique_topic_subscription"
+                    )
+                ],
             },
         ),
     ]

@@ -9,28 +9,70 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('users', '0001_initial'),
+        ("users", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Post',
+            name="Post",
             fields=[
-                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('slug', models.SlugField(blank=True, max_length=140)),
-                ('visibility', models.CharField(choices=[('private', 'Private'), ('logged_in', 'Logged-in'), ('public', 'Public')], db_index=True, default='public', max_length=16)),
-                ('title', models.CharField(max_length=100)),
-                ('description', models.CharField(max_length=100)),
-                ('content', models.TextField()),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('updated_at', models.DateTimeField(auto_now=True)),
-                ('published_at', models.DateTimeField(blank=True, db_index=True, null=True)),
-                ('pen_name', models.ForeignKey(on_delete=django.db.models.deletion.PROTECT, related_name='posts', to='users.penname')),
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                ("slug", models.SlugField(blank=True, max_length=140)),
+                (
+                    "visibility",
+                    models.CharField(
+                        choices=[
+                            ("private", "Private"),
+                            ("logged_in", "Logged-in"),
+                            ("public", "Public"),
+                        ],
+                        db_index=True,
+                        default="public",
+                        max_length=16,
+                    ),
+                ),
+                ("title", models.CharField(max_length=100)),
+                ("description", models.CharField(max_length=100)),
+                ("content", models.TextField()),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                ("updated_at", models.DateTimeField(auto_now=True)),
+                (
+                    "published_at",
+                    models.DateTimeField(blank=True, db_index=True, null=True),
+                ),
+                (
+                    "pen_name",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="posts",
+                        to="users.penname",
+                    ),
+                ),
             ],
             options={
-                'ordering': ['-published_at', '-created_at'],
-                'indexes': [models.Index(fields=['visibility', '-published_at'], name='blogging_se_visibil_384d28_idx')],
-                'constraints': [models.UniqueConstraint(fields=('pen_name', 'slug'), name='unique_pen_slug'), models.UniqueConstraint(fields=('pen_name', 'title'), name='unique_pen_title')],
+                "ordering": ["-published_at", "-created_at"],
+                "indexes": [
+                    models.Index(
+                        fields=["visibility", "-published_at"],
+                        name="blogging_se_visibil_384d28_idx",
+                    )
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("pen_name", "slug"), name="unique_pen_slug"
+                    ),
+                    models.UniqueConstraint(
+                        fields=("pen_name", "title"), name="unique_pen_title"
+                    ),
+                ],
             },
         ),
     ]

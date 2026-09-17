@@ -27,7 +27,9 @@ from .forms import PostForm
 from .models import Post
 
 
-def _exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode: ExcludeMode = ExcludeMode.BOTH):
+def _exclude_blocked_muted(
+    queryset, actor, field="pen_name_id__in", mode: ExcludeMode = ExcludeMode.BOTH
+):
     if not actor:
         return queryset
     excluded_pen_ids = set()
@@ -51,8 +53,13 @@ def _get_active_actor(user):
 
 def _follow_context(user, target_pen):
     profile = get_object_or_404(UserProfile, user=user)
-    selected = get_object_or_404(PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE)
-    if str(target_pen.pk) in (profile.pen_name_ids or []) or selected.pk == target_pen.pk:
+    selected = get_object_or_404(
+        PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
+    )
+    if (
+        str(target_pen.pk) in (profile.pen_name_ids or [])
+        or selected.pk == target_pen.pk
+    ):
         return {"is_self": True}
     is_blocked = _has_block_between(selected, target_pen)
     is_muted = Mute.objects.filter(muter=selected, muted=target_pen).exists()
@@ -60,7 +67,9 @@ def _follow_context(user, target_pen):
         "is_self": False,
         "is_blocked": is_blocked,
         "is_muted": is_muted,
-        "is_following": Follow.objects.filter(follower=selected, following=target_pen).exists(),
+        "is_following": Follow.objects.filter(
+            follower=selected, following=target_pen
+        ).exists(),
         "is_pending": FollowRequest.objects.filter(
             requester=selected, target=target_pen, status=FollowRequest.Status.PENDING
         ).exists(),
@@ -77,28 +86,49 @@ def _trending_tags(limit=20, user=None):
         posttag__post__pen_name__status=PenName.Status.ACTIVE,
     )
     tags_queryset = _exclude_blocked_muted(
-        tags_queryset, _get_active_actor(user), field="posttag__post__pen_name_id__in", mode=ExcludeMode.BOTH
+        tags_queryset,
+        _get_active_actor(user),
+        field="posttag__post__pen_name_id__in",
+        mode=ExcludeMode.BOTH,
     )
-    return tags_queryset.annotate(post_count=Count("posttag", distinct=True)).order_by("-post_count")[:limit]
+    return tags_queryset.annotate(post_count=Count("posttag", distinct=True)).order_by(
+        "-post_count"
+    )[:limit]
 
 
 def _visible_posts(user):
-    base = Post.objects.select_related("pen_name").prefetch_related("tags").filter(
-        published_at__lte=timezone.now(),
-        pen_name__status=PenName.Status.ACTIVE,
+    base = (
+        Post.objects.select_related("pen_name")
+        .prefetch_related("tags")
+        .filter(
+            published_at__lte=timezone.now(),
+            pen_name__status=PenName.Status.ACTIVE,
+        )
     )
     if not user or not user.is_authenticated:
         return base.filter(visibility=Post.Visibility.PUBLIC)
-    queryset = base.filter(visibility__in=[Post.Visibility.PUBLIC, Post.Visibility.LOGGED_IN])
+    queryset = base.filter(
+        visibility__in=[Post.Visibility.PUBLIC, Post.Visibility.LOGGED_IN]
+    )
     return _exclude_blocked_muted(queryset, _get_active_actor(user))
 
 
 @login_required
 def index(request):
     profile = get_object_or_404(UserProfile, user=request.user)
-    selected_pen = get_object_or_404(PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE)
-    following_ids = list(Follow.objects.filter(follower=selected_pen).values_list("following_id", flat=True))
-    tag_ids = list(TopicSubscription.objects.filter(pen_name=selected_pen).values_list("tag_id", flat=True))
+    selected_pen = get_object_or_404(
+        PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
+    )
+    following_ids = list(
+        Follow.objects.filter(follower=selected_pen).values_list(
+            "following_id", flat=True
+        )
+    )
+    tag_ids = list(
+        TopicSubscription.objects.filter(pen_name=selected_pen).values_list(
+            "tag_id", flat=True
+        )
+    )
     mode = request.GET.get("mode", "both")
 
     queries = []
@@ -143,12 +173,17 @@ def index(request):
 @login_required
 def create_post(request):
     profile = UserProfile.objects.get(user=request.user)
-    selected_pen = get_object_or_404(PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE)
+    selected_pen = get_object_or_404(
+        PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
+    )
     if request.method == "POST":
         form = PostForm(request.POST)
         if form.is_valid():
             form.instance.pen_name = selected_pen
-            if not form.cleaned_data.get("published_at") and form.cleaned_data.get("visibility") == Post.Visibility.PUBLIC:
+            if (
+                not form.cleaned_data.get("published_at")
+                and form.cleaned_data.get("visibility") == Post.Visibility.PUBLIC
+            ):
                 form.instance.published_at = timezone.now()
             post = form.save()
             return redirect("discover")
@@ -205,7 +240,9 @@ class TagListView(TrendingTagsMixin, ListView):
             PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
         )
         context["subscribed_tag_ids"] = set(
-            TopicSubscription.objects.filter(pen_name=selected_pen).values_list("tag_id", flat=True)
+            TopicSubscription.objects.filter(pen_name=selected_pen).values_list(
+                "tag_id", flat=True
+            )
         )
         return context
 
@@ -225,7 +262,9 @@ class PostListView(TrendingTagsMixin, ListView):
                 pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
             )
             following_ids = set(
-                Follow.objects.filter(follower=selected_pen).values_list("following_id", flat=True)
+                Follow.objects.filter(follower=selected_pen).values_list(
+                    "following_id", flat=True
+                )
             )
             pending_ids = set(
                 FollowRequest.objects.filter(
@@ -238,7 +277,9 @@ class PostListView(TrendingTagsMixin, ListView):
             context["selected_pen_id"] = selected_pen.pk
             context["vault_ids"] = vault_ids
             context["subscribed_tag_ids"] = set(
-                TopicSubscription.objects.filter(pen_name=selected_pen).values_list("tag_id", flat=True)
+                TopicSubscription.objects.filter(pen_name=selected_pen).values_list(
+                    "tag_id", flat=True
+                )
             )
             context["blocked_ids"] = _blocked_ids_for_pen(selected_pen)
             context["muted_ids"] = _muted_ids_for_pen(selected_pen)
@@ -266,9 +307,12 @@ class PostDetailView(DetailView):
         )
         is_private = post_obj.visibility == Post.Visibility.PRIVATE
         is_logged_in_only = (
-            post_obj.visibility == Post.Visibility.LOGGED_IN and not self.request.user.is_authenticated
+            post_obj.visibility == Post.Visibility.LOGGED_IN
+            and not self.request.user.is_authenticated
         )
-        is_not_published = post_obj.published_at is None or post_obj.published_at > timezone.now()
+        is_not_published = (
+            post_obj.published_at is None or post_obj.published_at > timezone.now()
+        )
         if is_private or is_logged_in_only or is_not_published:
             raise Http404()
         actor_pen = _get_active_actor(self.request.user)
@@ -290,7 +334,9 @@ class PenNameProfileView(DetailView):
     template_name = "blogging_services/pen_profile.html"
 
     def get_object(self, queryset=None):
-        target_pen = get_object_or_404(PenName, nickname=self.kwargs.get("pen_slug"), status=PenName.Status.ACTIVE)
+        target_pen = get_object_or_404(
+            PenName, nickname=self.kwargs.get("pen_slug"), status=PenName.Status.ACTIVE
+        )
         actor_pen = _get_active_actor(self.request.user)
         if actor_pen and _has_block_between(actor_pen, target_pen):
             raise Http404("Not available")

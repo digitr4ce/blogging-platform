@@ -10,38 +10,133 @@ class Migration(migrations.Migration):
     initial = True
 
     dependencies = [
-        ('users', '0001_initial'),
+        ("users", "0001_initial"),
     ]
 
     operations = [
         migrations.CreateModel(
-            name='Follow',
+            name="Follow",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('follower', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='following', to='users.penname')),
-                ('following', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='followers', to='users.penname')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                (
+                    "follower",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="following",
+                        to="users.penname",
+                    ),
+                ),
+                (
+                    "following",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="followers",
+                        to="users.penname",
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['following', '-created_at'], name='social_foll_followi_6c5306_idx'), models.Index(fields=['follower', '-created_at'], name='social_foll_followe_31933d_idx')],
-                'constraints': [models.UniqueConstraint(fields=('follower', 'following'), name='unique_follow'), models.CheckConstraint(condition=models.Q(('follower', models.F('following')), _negated=True), name='follower_not_self')],
+                "indexes": [
+                    models.Index(
+                        fields=["following", "-created_at"],
+                        name="social_foll_followi_6c5306_idx",
+                    ),
+                    models.Index(
+                        fields=["follower", "-created_at"],
+                        name="social_foll_followe_31933d_idx",
+                    ),
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("follower", "following"), name="unique_follow"
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("follower", models.F("following")), _negated=True
+                        ),
+                        name="follower_not_self",
+                    ),
+                ],
             },
         ),
         migrations.CreateModel(
-            name='FollowRequest',
+            name="FollowRequest",
             fields=[
-                ('id', models.UUIDField(default=uuid.uuid4, editable=False, primary_key=True, serialize=False)),
-                ('status', models.CharField(choices=[('pending', 'Pending'), ('accepted', 'Accepted'), ('declined', 'Declined'), ('disallowed', 'Disallowed')], db_index=True, default='pending', max_length=16)),
-                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
-                ('expires_at', models.DateTimeField(db_index=True)),
-                ('declined_at', models.DateTimeField(blank=True, null=True)),
-                ('attempt_count', models.PositiveSmallIntegerField(default=1)),
-                ('requester', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='outgoing_follow_requests', to='users.penname')),
-                ('target', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='incoming_follow_requests', to='users.penname')),
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("accepted", "Accepted"),
+                            ("declined", "Declined"),
+                            ("disallowed", "Disallowed"),
+                        ],
+                        db_index=True,
+                        default="pending",
+                        max_length=16,
+                    ),
+                ),
+                ("created_at", models.DateTimeField(auto_now_add=True, db_index=True)),
+                ("expires_at", models.DateTimeField(db_index=True)),
+                ("declined_at", models.DateTimeField(blank=True, null=True)),
+                ("attempt_count", models.PositiveSmallIntegerField(default=1)),
+                (
+                    "requester",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="outgoing_follow_requests",
+                        to="users.penname",
+                    ),
+                ),
+                (
+                    "target",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="incoming_follow_requests",
+                        to="users.penname",
+                    ),
+                ),
             ],
             options={
-                'indexes': [models.Index(fields=['target', 'status'], name='social_foll_target__38cda0_idx'), models.Index(fields=['requester', 'status'], name='social_foll_request_5d415a_idx')],
-                'constraints': [models.UniqueConstraint(fields=('requester', 'target'), name='unique_follow_request'), models.CheckConstraint(condition=models.Q(('requester', models.F('target')), _negated=True), name='requester_not_target')],
+                "indexes": [
+                    models.Index(
+                        fields=["target", "status"],
+                        name="social_foll_target__38cda0_idx",
+                    ),
+                    models.Index(
+                        fields=["requester", "status"],
+                        name="social_foll_request_5d415a_idx",
+                    ),
+                ],
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("requester", "target"), name="unique_follow_request"
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("requester", models.F("target")), _negated=True
+                        ),
+                        name="requester_not_target",
+                    ),
+                ],
             },
         ),
     ]

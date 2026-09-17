@@ -23,7 +23,14 @@ class PostForm(forms.ModelForm):
 
     class Meta:
         model = Post
-        fields = ["title", "slug", "description", "content", "visibility", "published_at"]
+        fields = [
+            "title",
+            "slug",
+            "description",
+            "content",
+            "visibility",
+            "published_at",
+        ]
         widgets = {
             "published_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
@@ -60,12 +67,14 @@ class PostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["slug"].required = False
-        self.fields["slug"].help_text = "Leave blank to auto-generate from title (unique per pen name)."
+        self.fields["slug"].help_text = (
+            "Leave blank to auto-generate from title (unique per pen name)."
+        )
         self.fields["published_at"].required = False
-        self.fields["published_at"].help_text = "Leave blank for draft (not visible) or set future date for scheduling."
+        self.fields["published_at"].help_text = (
+            "Leave blank for draft (not visible) or set future date for scheduling."
+        )
         if self.instance and self.instance.pk:
-            existing_tag_names = list(
-                self.instance.tags.values_list("name", flat=True)
-            )
+            existing_tag_names = list(self.instance.tags.values_list("name", flat=True))
             if existing_tag_names and not self.initial.get("tags"):
                 self.initial["tags"] = ", ".join(existing_tag_names)

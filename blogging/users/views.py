@@ -21,7 +21,9 @@ def register(request):
             return redirect(next_url or "discover")
     else:
         form = UserRegisterForm()
-    return render(request, "registration/register.html", {"form": form, "next": next_url})
+    return render(
+        request, "registration/register.html", {"form": form, "next": next_url}
+    )
 
 
 @login_required
@@ -31,7 +33,9 @@ def select_pen_name(request):
         profile = UserProfile.objects.get(user=request.user)
         if pen_name_id not in profile.pen_name_ids:
             raise PermissionDenied
-        pen_name = get_object_or_404(PenName, id=pen_name_id, status=PenName.Status.ACTIVE)
+        pen_name = get_object_or_404(
+            PenName, id=pen_name_id, status=PenName.Status.ACTIVE
+        )
         profile.selected_pen_name_id = str(pen_name.pk)
         profile.save()
     return redirect(request.POST.get("next") or "index")
@@ -43,10 +47,17 @@ def create_pen_name(request):
         form = PenNameForm(request.POST)
         if form.is_valid():
             with transaction.atomic():
-                profile = UserProfile.objects.select_for_update().select_related("plan").get(user=request.user)
+                profile = (
+                    UserProfile.objects.select_for_update()
+                    .select_related("plan")
+                    .get(user=request.user)
+                )
                 ids = profile.pen_name_ids
                 if len(ids) >= profile.plan.max_slots:
-                    form.add_error(None, f"{profile.plan.tier} limit {profile.plan.max_slots} reached")
+                    form.add_error(
+                        None,
+                        f"{profile.plan.tier} limit {profile.plan.max_slots} reached",
+                    )
                     return render(request, "users/pen_name_form.html", {"form": form})
                 pen_name = PenName.objects.create(
                     nickname=form.cleaned_data["nickname"],

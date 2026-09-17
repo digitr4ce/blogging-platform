@@ -1,0 +1,14 @@
+repos:
+  - repo: local
+    hooks:
+      - id: djhtml
+        name: djhtml
+        entry: djhtml
+        language: system
+        types: [html]
+        require_serial: true
+      - id: black
+        name: black
+        entry: black
+        language: system
+        types: [python]

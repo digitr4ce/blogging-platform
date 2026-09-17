@@ -16,3 +16,13 @@ dependencies = [
 
 [tool.ruff]
 exclude = ["blogging/**/migrations", ".venv"]
+
+[tool.black]
+target-version = ["py313"]
+line-length = 88
+
+[dependency-groups]
+dev = [
+    "black>=26.5.1",
+    "pre-commit>=4.6.2",
+]

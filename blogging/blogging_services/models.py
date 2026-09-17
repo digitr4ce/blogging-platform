@@ -11,7 +11,7 @@ class Post(models.Model):
         PUBLIC = "public", "Public"
 
     pen_name = models.ForeignKey(
-        'users.PenName',
+        "users.PenName",
         on_delete=models.PROTECT,
         related_name="posts",
     )
@@ -68,7 +68,9 @@ class Post(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug and self.title:
             self.slug = slugify(self.title)[:120]
-        self.content = type(self)._meta.get_field("content").sanitize(self.content or "")
+        self.content = (
+            type(self)._meta.get_field("content").sanitize(self.content or "")
+        )
         super().save(*args, **kwargs)
 
     def get_absolute_url(self):

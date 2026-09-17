@@ -17,7 +17,9 @@ class MembershipPlan(models.Model):
         LITE = "lite", "lite"
         PREMIUM = "premium", "premium"
 
-    tier = models.CharField(max_length=16, choices=Tier.choices, unique=True, primary_key=True)
+    tier = models.CharField(
+        max_length=16, choices=Tier.choices, unique=True, primary_key=True
+    )
     max_slots = models.PositiveSmallIntegerField()
 
     def __str__(self):
@@ -49,14 +51,22 @@ class PenName(models.Model):
         MUTUAL = "mutual", "Mutual"
         NONE = "none", "None"
 
-    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ACTIVE, db_index=True)
+    status = models.CharField(
+        max_length=16, choices=Status.choices, default=Status.ACTIVE, db_index=True
+    )
     deletion_scheduled_at = models.DateTimeField(null=True, blank=True, db_index=True)
     bio = models.TextField(blank=True, max_length=500)
     follow_privacy = models.CharField(
-        max_length=16, choices=FollowPrivacy.choices, default=FollowPrivacy.PRIVATE, db_index=True
+        max_length=16,
+        choices=FollowPrivacy.choices,
+        default=FollowPrivacy.PRIVATE,
+        db_index=True,
     )
     message_privacy = models.CharField(
-        max_length=16, choices=MessagePrivacy.choices, default=MessagePrivacy.ANYONE, db_index=True
+        max_length=16,
+        choices=MessagePrivacy.choices,
+        default=MessagePrivacy.ANYONE,
+        db_index=True,
     )
 
     # TODO: Consider making DB changes for pending deletion, hardening this layer.
@@ -75,9 +85,13 @@ class PenName(models.Model):
 
 class UserProfile(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
+    )
     pen_name_ids = EncryptedJSONField(default=list, db_column="pen_names_encrypted")
-    selected_pen_name_id = EncryptedJSONField(default=None, null=True, db_column="selected_pen_name_encrypted")
+    selected_pen_name_id = EncryptedJSONField(
+        default=None, null=True, db_column="selected_pen_name_encrypted"
+    )
     plan = models.ForeignKey(MembershipPlan, on_delete=models.PROTECT, default="free")
 
     def __str__(self):
@@ -87,9 +101,19 @@ class UserProfile(models.Model):
 class SecurityLog(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)
-    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="security_actions")
-    target_user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="security_targeted")
-    pen_name = models.ForeignKey(PenName, on_delete=models.SET_NULL, null=True, blank=True)
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="security_actions",
+    )
+    target_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="security_targeted",
+    )
+    pen_name = models.ForeignKey(
+        PenName, on_delete=models.SET_NULL, null=True, blank=True
+    )
     action = models.CharField(max_length=64)
     reason = models.TextField(blank=True)
 

@@ -51,7 +51,11 @@ class PenNameAdmin(admin.ModelAdmin):
             )
         reason = request.POST.get("reason", "").strip()
         if not reason:
-            self.message_user(request, "A reason is required to process the ban.", level=messages.ERROR)
+            self.message_user(
+                request,
+                "A reason is required to process the ban.",
+                level=messages.ERROR,
+            )
             return render(
                 request,
                 "admin/users/reveal_and_ban_confirm.html",
@@ -65,14 +69,22 @@ class PenNameAdmin(admin.ModelAdmin):
                     break
             user = target_profile.user
             if user.is_superuser:
-                self.message_user(request, f"Cannot ban superuser {user.username}", level=messages.ERROR)
+                self.message_user(
+                    request,
+                    f"Cannot ban superuser {user.username}",
+                    level=messages.ERROR,
+                )
                 continue
             if user.pk == request.user.pk:
                 self.message_user(request, "Cannot ban yourself", level=messages.ERROR)
                 continue
             if not user.is_active:
                 SecurityLog.objects.create(
-                    actor=request.user, target_user=user, pen_name=pen, action="reveal_and_ban_failed", reason=reason
+                    actor=request.user,
+                    target_user=user,
+                    pen_name=pen,
+                    action="reveal_and_ban_failed",
+                    reason=reason,
                 )
                 audit_logger.warning(
                     f"AUDIT FAILED: Superuser '{request.user.username}' ({request.user.pk}) attempted re-ban PenName '{pen.nickname}' ({pen.pk}) -> User '{user.username}' ({user.pk}) reason='{reason}' - USER IS ALREADY BANNED"
@@ -85,12 +97,20 @@ class PenNameAdmin(admin.ModelAdmin):
                     action_flag=CHANGE,
                     change_message=f"Failed ban PenName {pen.pk} - USER IS ALREADY BANNED reason={reason}",
                 )
-                self.message_user(request, f"USER IS ALREADY BANNED: {user.username}", level=messages.ERROR)
+                self.message_user(
+                    request,
+                    f"USER IS ALREADY BANNED: {user.username}",
+                    level=messages.ERROR,
+                )
                 continue
             user.is_active = False
             user.save(update_fields=["is_active"])
             SecurityLog.objects.create(
-                actor=request.user, target_user=user, pen_name=pen, action="reveal_and_ban", reason=reason
+                actor=request.user,
+                target_user=user,
+                pen_name=pen,
+                action="reveal_and_ban",
+                reason=reason,
             )
             audit_logger.warning(
                 f"AUDIT: Superuser '{request.user.username}' ({request.user.pk}) deanonymized PenName '{pen.nickname}' ({pen.pk}) to User '{user.username}' ({user.pk}) reason='{reason}' and banned"
@@ -103,13 +123,24 @@ class PenNameAdmin(admin.ModelAdmin):
                 action_flag=CHANGE,
                 change_message=f"Banned via reveal_and_ban PenName {pen.pk} reason={reason}",
             )
-            self.message_user(request, f"Banned {user.username} via {pen.nickname}", level=messages.SUCCESS)
+            self.message_user(
+                request,
+                f"Banned {user.username} via {pen.nickname}",
+                level=messages.SUCCESS,
+            )
 
 
 @admin.register(SecurityLog)
 class SecurityLogAdmin(admin.ModelAdmin):
     list_display = ("timestamp", "actor", "target_user", "pen_name", "action")
-    readonly_fields = ("timestamp", "actor", "target_user", "pen_name", "action", "reason")
+    readonly_fields = (
+        "timestamp",
+        "actor",
+        "target_user",
+        "pen_name",
+        "action",
+        "reason",
+    )
     list_filter = ("action",)
 
     def has_add_permission(self, request):

@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from users.models import PenName, UserProfile
 
+
 # TODO: Add better logging. Especially here.
 class Command(BaseCommand):
     help = "Anonymize pending_deletion pen names after 30d and strip them from vaults (frees slot)"
@@ -35,4 +36,6 @@ class Command(BaseCommand):
                 profile.save(update_fields=["pen_name_ids", "selected_pen_name_id"])
                 stripped += 1
 
-        self.stdout.write(f"anonymized {len(purged_ids)} pen names, stripped {stripped} vaults")
+        self.stdout.write(
+            f"anonymized {len(purged_ids)} pen names, stripped {stripped} vaults"
+        )

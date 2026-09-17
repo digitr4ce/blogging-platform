@@ -11,20 +11,31 @@ class FollowAdmin(admin.ModelAdmin):
     def delete_queryset(self, request, queryset):
         for follow in queryset:
             FollowRequest.objects.filter(
-                requester=follow.follower, target=follow.following, status=FollowRequest.Status.ACCEPTED
+                requester=follow.follower,
+                target=follow.following,
+                status=FollowRequest.Status.ACCEPTED,
             ).delete()
         super().delete_queryset(request, queryset)
 
     def delete_model(self, request, obj):
         FollowRequest.objects.filter(
-            requester=obj.follower, target=obj.following, status=FollowRequest.Status.ACCEPTED
+            requester=obj.follower,
+            target=obj.following,
+            status=FollowRequest.Status.ACCEPTED,
         ).delete()
         super().delete_model(request, obj)
 
 
 @admin.register(FollowRequest)
 class FollowRequestAdmin(admin.ModelAdmin):
-    list_display = ("requester", "target", "status", "created_at", "expires_at", "attempt_count")
+    list_display = (
+        "requester",
+        "target",
+        "status",
+        "created_at",
+        "expires_at",
+        "attempt_count",
+    )
     list_filter = ("status",)
 
 

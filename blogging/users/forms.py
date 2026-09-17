@@ -12,7 +12,17 @@ class UserRegisterForm(UserCreationForm):
         fields = ["username"]
 
 
-RESERVED_NICKNAMES = {"blog", "editor", "tags", "social", "users", "accounts", "inbox", "discover", "admin"}
+RESERVED_NICKNAMES = {
+    "blog",
+    "editor",
+    "tags",
+    "social",
+    "users",
+    "accounts",
+    "inbox",
+    "discover",
+    "admin",
+}
 
 
 class PenNameForm(forms.ModelForm):

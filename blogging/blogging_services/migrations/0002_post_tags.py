@@ -6,14 +6,19 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('blogging_services', '0001_initial'),
-        ('social', '0002_tag_posttag_topicsubscription'),
+        ("blogging_services", "0001_initial"),
+        ("social", "0002_tag_posttag_topicsubscription"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='post',
-            name='tags',
-            field=models.ManyToManyField(blank=True, related_name='posts', through='social.PostTag', to='social.tag'),
+            model_name="post",
+            name="tags",
+            field=models.ManyToManyField(
+                blank=True,
+                related_name="posts",
+                through="social.PostTag",
+                to="social.tag",
+            ),
         ),
     ]

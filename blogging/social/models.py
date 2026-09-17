@@ -31,7 +31,9 @@ class Follow(models.Model):
 
     class Meta:
         constraints: ClassVar[list] = [
-            models.UniqueConstraint(fields=["follower", "following"], name="unique_follow"),
+            models.UniqueConstraint(
+                fields=["follower", "following"], name="unique_follow"
+            ),
             models.CheckConstraint(
                 condition=~models.Q(follower=models.F("following")),
                 name="follower_not_self",
@@ -50,6 +52,7 @@ class Block(models.Model):
     """
     Block = the user no longer sees my profile (404). I no longer see their profile.
     """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     blocker = models.ForeignKey(
         "users.PenName",
@@ -84,6 +87,7 @@ class Mute(models.Model):
     """
     Mute = I no longer see this user's posts.
     """
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     muter = models.ForeignKey(
         "users.PenName",
@@ -122,8 +126,12 @@ def has_block_between(first_pen, second_pen):
 
 
 def blocked_ids_for_pen(actor_pen):
-    blocked_pen_ids = set(Block.objects.filter(blocker=actor_pen).values_list("blocked_id", flat=True))
-    blocked_pen_ids |= set(Block.objects.filter(blocked=actor_pen).values_list("blocker_id", flat=True))
+    blocked_pen_ids = set(
+        Block.objects.filter(blocker=actor_pen).values_list("blocked_id", flat=True)
+    )
+    blocked_pen_ids |= set(
+        Block.objects.filter(blocked=actor_pen).values_list("blocker_id", flat=True)
+    )
     return blocked_pen_ids
 
 
@@ -161,7 +169,9 @@ class FollowRequest(models.Model):
 
     class Meta:
         constraints: ClassVar[list] = [
-            models.UniqueConstraint(fields=["requester", "target"], name="unique_follow_request"),
+            models.UniqueConstraint(
+                fields=["requester", "target"], name="unique_follow_request"
+            ),
             models.CheckConstraint(
                 condition=~models.Q(requester=models.F("target")),
                 name="requester_not_target",
@@ -226,7 +236,9 @@ class TopicSubscription(models.Model):
 
     class Meta:
         constraints: ClassVar[list] = [
-            models.UniqueConstraint(fields=["pen_name", "tag"], name="unique_topic_subscription"),
+            models.UniqueConstraint(
+                fields=["pen_name", "tag"], name="unique_topic_subscription"
+            ),
         ]
         indexes: ClassVar[list] = [
             models.Index(fields=["pen_name"]),
