@@ -16,6 +16,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [ ] **Content Types:** Dedicated formats for standalone Essays and Cultural Critique with custom reading-time estimates. (First categories: essay, fiction, journalling)
 * [~] **Editor & Settings:** Markdown/Rich-text editor, custom URL slugs canonical URLs, and publish scheduling.
 * [x] **Pen Name Switcher:** Zero-latency pen name dropdown selector during drafting, populated instantly via server session caching.
+* [ ] **PDF & E-Book Export:** One-click download as PDF and Kindle/EPUB export for offline reading.
 * ## Public Blogs & Subdomains
 
 

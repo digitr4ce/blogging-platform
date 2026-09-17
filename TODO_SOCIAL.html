@@ -51,28 +51,12 @@ Message(conversation FK CASCADE, sender FK PenName CASCADE, parent FK Message SE
         <h2>2. URLs - Remaining</h2>
         <div class="card">
 <pre>social/urls.py
-  # done: pen/&lt;str:pen_slug&gt;/block/, unblock/, mute/, unmute/, settings/, notifications/, blocks/, mutes/
   inbox/
   inbox/&lt;uuid:conv_id&gt;/
   inbox/&lt;uuid:conv_id&gt;/reply/
   report/&lt;uuid:conv_id&gt;/</pre>
           <p><code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> - reserved URL segments (done at <code class="inline">users/forms.py:14</code>).</p>
         </div>
-
-        <h2>3. Safe redirect (deferred)</h2>
-        <div class="card">
-          <p>Many routes use <code class="inline">redirect(request.POST.get("next") or fallback)</code> (<code class="inline">social/views.py:_follow_button_response</code>, <code class="inline">_block_button_response</code>, <code class="inline">_mute_button_response</code>, <code class="inline">_tag_button_response</code>, <code class="inline">unfollow_pen</code>). Add safe check via <code class="inline">django.utils.http.url_has_allowed_host_and_scheme</code> before redirecting to <code class="inline">next</code>. Keep hidden <code class="inline">&lt;input name="next" value="{{ request.path }}"&gt;</code> in HTML as now, but validate server side to prevent open redirect. Apply to all routes using the pattern at once.</p>
-        </div>
-
-        <h2>4. HTMX helper (deferred)</h2>
-        <div class="card">
-<pre>def _block_button_response(request, target_pen, is_blocked, fallback="/"):
-    if request.htmx:
-        return render(request, "social/_block_button.html", {"pen": target_pen, "is_blocked": is_blocked})
-    return redirect(request.POST.get("next") or fallback)</pre>
-          <p>Deduplicate <code class="inline">_follow_button_response</code>, <code class="inline">_block_button_response</code>, <code class="inline">_mute_button_response</code>, <code class="inline">_tag_button_response</code> into single <code class="inline">render_htmx_or_redirect(request, template, context, fallback)</code> helper. Handles <code class="inline">request.htmx</code> branch and safe <code class="inline">next</code> fallback. Apply to all social button responses.</p>
-        </div>
-
 
 
       </div>
