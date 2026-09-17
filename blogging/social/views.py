@@ -4,6 +4,8 @@ from functools import wraps
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.core.exceptions import PermissionDenied
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -11,7 +13,15 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 from users.models import PenName, UserProfile
 
-from .models import Follow, FollowRequest, Tag, TopicSubscription
+from .models import (
+    Block,
+    Follow,
+    FollowRequest,
+    Mute,
+    Tag,
+    TopicSubscription,
+    has_block_between,
+)
 
 
 def _get_selected_pen(user):
@@ -36,9 +46,21 @@ def with_selected_pen(view_func):
     return wrapper
 
 
-def _follow_button_response(request, pen, is_following=False, is_pending=False, fallback="/"):
+def _follow_button_response(request, target_pen, is_following=False, is_pending=False, fallback="/"):
     if request.htmx:
-        return render(request, "social/_follow_button.html", {"pen": pen, "is_following": is_following, "is_pending": is_pending})
+        return render(request, "social/_follow_button.html", {"pen": target_pen, "is_following": is_following, "is_pending": is_pending})
+    return redirect(request.POST.get("next") or fallback)
+
+
+def _block_button_response(request, target_pen, is_blocked, fallback="/"):
+    if request.htmx:
+        return render(request, "social/_block_button.html", {"pen": target_pen, "is_blocked": is_blocked})
+    return redirect(request.POST.get("next") or fallback)
+
+
+def _mute_button_response(request, target_pen, is_muted, fallback="/"):
+    if request.htmx:
+        return render(request, "social/_mute_button.html", {"pen": target_pen, "is_muted": is_muted})
     return redirect(request.POST.get("next") or fallback)
 
 
@@ -48,15 +70,18 @@ def _follow_button_response(request, pen, is_following=False, is_pending=False, 
 def follow_pen(request, actor_pen, pen_slug):
     target = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
 
+    if has_block_between(actor_pen, target):
+        raise Http404("Not available")
+
     if _is_disallowed(actor_pen, target):
         raise Http404("Disallowed")
 
     if actor_pen.pk == target.pk:
-        raise Http404("Cannot follow self")
+        raise PermissionDenied("Cannot follow self")
     
     profile = UserProfile.objects.get(user=request.user)
     if str(target.pk) in (profile.pen_name_ids or []):
-        raise Http404("Cannot follow own pen")
+        raise PermissionDenied("Cannot follow own pen")
 
     if Follow.objects.filter(follower=actor_pen, following=target).exists():
         return _follow_button_response(request, target, is_following=True, fallback=target.get_absolute_url())
@@ -106,11 +131,11 @@ def follow_pen(request, actor_pen, pen_slug):
 @require_POST
 @with_selected_pen
 def unfollow_pen(request, actor_pen, pen_slug):
-    target = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
-    Follow.objects.filter(follower=actor_pen, following=target).delete()
-    FollowRequest.objects.filter(requester=actor_pen, target=target).delete()
+    target_pen = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
+    Follow.objects.filter(follower=actor_pen, following=target_pen).delete()
+    FollowRequest.objects.filter(requester=actor_pen, target=target_pen).delete()
     if request.htmx:
-        return render(request, "social/_follow_button.html", {"pen": target, "is_following": False})
+        return render(request, "social/_follow_button.html", {"pen": target_pen, "is_following": False})
     return redirect(request.POST.get("next") or "/")
 
 
@@ -118,17 +143,17 @@ def unfollow_pen(request, actor_pen, pen_slug):
 @require_POST
 @with_selected_pen
 def accept_request(request, actor_pen, request_id):
-    fr = get_object_or_404(FollowRequest, pk=request_id, target=actor_pen, status=FollowRequest.Status.PENDING)
-    if fr.is_expired():
-        fr.status = FollowRequest.Status.DECLINED
-        fr.declined_at = fr.expires_at
-        fr.save()
+    follow_request = get_object_or_404(FollowRequest, pk=request_id, target=actor_pen, status=FollowRequest.Status.PENDING)
+    if follow_request.is_expired():
+        follow_request.status = FollowRequest.Status.DECLINED
+        follow_request.declined_at = follow_request.expires_at
+        follow_request.save()
         raise Http404("Expired")
-    fr.status = FollowRequest.Status.ACCEPTED
-    fr.save()
-    Follow.objects.get_or_create(follower=fr.requester, following=actor_pen)
+    follow_request.status = FollowRequest.Status.ACCEPTED
+    follow_request.save()
+    Follow.objects.get_or_create(follower=follow_request.requester, following=actor_pen)
     if request.htmx:
-        return render(request, "social/_request_row.html", {"req": fr, "label": "Accepted"})
+        return render(request, "social/_request_row.html", {"req": follow_request, "label": "Accepted"})
     return redirect("social:follow_requests")
 
 
@@ -136,12 +161,12 @@ def accept_request(request, actor_pen, request_id):
 @require_POST
 @with_selected_pen
 def decline_request(request, actor_pen, request_id):
-    fr = get_object_or_404(FollowRequest, pk=request_id, target=actor_pen, status=FollowRequest.Status.PENDING)
-    fr.status = FollowRequest.Status.DECLINED
-    fr.declined_at = timezone.now()
-    fr.save()
+    follow_request = get_object_or_404(FollowRequest, pk=request_id, target=actor_pen, status=FollowRequest.Status.PENDING)
+    follow_request.status = FollowRequest.Status.DECLINED
+    follow_request.declined_at = timezone.now()
+    follow_request.save()
     if request.htmx:
-        return render(request, "social/_request_row.html", {"req": fr, "label": "Declined"})
+        return render(request, "social/_request_row.html", {"req": follow_request, "label": "Declined"})
     return redirect("social:follow_requests")
 
 
@@ -149,13 +174,70 @@ def decline_request(request, actor_pen, request_id):
 @require_POST
 @with_selected_pen
 def disallow_request(request, actor_pen, request_id):
+    # DISALLOWED prevents further follow requests; public posts remain visible (distinct from Block which hides posts).
     # TODO: implement separate management UI user settings to manage DISALLOWED pen names.
-    fr = get_object_or_404(FollowRequest, pk=request_id, target=actor_pen)
-    fr.status = FollowRequest.Status.DISALLOWED
-    fr.save()
+    follow_request = get_object_or_404(FollowRequest, pk=request_id, target=actor_pen)
+    follow_request.status = FollowRequest.Status.DISALLOWED
+    follow_request.save()
     if request.htmx:
-        return render(request, "social/_request_row.html", {"req": fr, "label": "Disallowed"})
+        return render(request, "social/_request_row.html", {"req": follow_request, "label": "Disallowed"})
     return redirect("social:follow_requests")
+
+
+@login_required
+@require_POST
+@with_selected_pen
+def block_pen(request, actor_pen, pen_slug):
+    target = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
+    if actor_pen.pk == target.pk:
+        raise PermissionDenied("Cannot block self")
+    profile = UserProfile.objects.get(user=request.user)
+    if str(target.pk) in (profile.pen_name_ids or []):
+        raise PermissionDenied("Cannot block own pen")
+    if has_block_between(actor_pen, target):
+        return _block_button_response(request, target, is_blocked=True, fallback=target.get_absolute_url())
+    Block.objects.get_or_create(blocker=actor_pen, blocked=target)
+    Follow.objects.filter(
+        Q(follower=actor_pen, following=target) | Q(follower=target, following=actor_pen)
+    ).delete()
+    FollowRequest.objects.filter(
+        Q(requester=actor_pen, target=target) | Q(requester=target, target=actor_pen)
+    ).delete()
+    return _block_button_response(request, target, is_blocked=True, fallback=target.get_absolute_url())
+
+
+@login_required
+@require_POST
+@with_selected_pen
+def unblock_pen(request, actor_pen, pen_slug):
+    target = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
+    Block.objects.filter(blocker=actor_pen, blocked=target).delete()
+    return _block_button_response(request, target, is_blocked=False, fallback=target.get_absolute_url())
+
+
+@login_required
+@require_POST
+@with_selected_pen
+def mute_pen(request, actor_pen, pen_slug):
+    target = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
+    if actor_pen.pk == target.pk:
+        raise PermissionDenied("Cannot mute self")
+    profile = UserProfile.objects.get(user=request.user)
+    if str(target.pk) in (profile.pen_name_ids or []):
+        raise PermissionDenied("Cannot mute own pen")
+    if has_block_between(actor_pen, target):
+        raise Http404("Not available")
+    Mute.objects.get_or_create(muter=actor_pen, muted=target)
+    return _mute_button_response(request, target, is_muted=True, fallback=target.get_absolute_url())
+
+
+@login_required
+@require_POST
+@with_selected_pen
+def unmute_pen(request, actor_pen, pen_slug):
+    target = get_object_or_404(PenName, nickname=pen_slug, status=PenName.Status.ACTIVE)
+    Mute.objects.filter(muter=actor_pen, muted=target).delete()
+    return _mute_button_response(request, target, is_muted=False, fallback=target.get_absolute_url())
 
 
 class FollowRequestListView(LoginRequiredMixin, ListView):
@@ -171,6 +253,77 @@ class FollowRequestListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["pen"] = _get_selected_pen(self.request.user)
+        return context
+
+
+class BlockListView(LoginRequiredMixin, ListView):
+    template_name = "social/block_list.html"
+    context_object_name = "blocks"
+
+    def get_queryset(self):
+        actor_pen = _get_selected_pen(self.request.user)
+        return Block.objects.filter(blocker=actor_pen).select_related("blocked")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["pen"] = _get_selected_pen(self.request.user)
+        return context
+
+
+class MuteListView(LoginRequiredMixin, ListView):
+    template_name = "social/mute_list.html"
+    context_object_name = "mutes"
+
+    def get_queryset(self):
+        actor_pen = _get_selected_pen(self.request.user)
+        return Mute.objects.filter(muter=actor_pen).select_related("muted")
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["pen"] = _get_selected_pen(self.request.user)
+        return context
+
+
+@login_required
+def settings_view(request):
+    pen = _get_selected_pen(request.user)
+    pending_count = FollowRequest.objects.filter(
+        target=pen, status=FollowRequest.Status.PENDING, expires_at__gt=timezone.now()
+    ).count()
+    blocks = Block.objects.filter(blocker=pen).select_related("blocked")
+    mutes = Mute.objects.filter(muter=pen).select_related("muted")
+    return render(
+        request,
+        "social/settings.html",
+        {
+            "pen": pen,
+            "pending_count": pending_count,
+            "block_count": blocks.count(),
+            "mute_count": mutes.count(),
+            "blocks": blocks,
+            "mutes": mutes,
+        },
+    )
+
+
+class NotificationsView(LoginRequiredMixin, ListView):
+    template_name = "social/notifications.html"
+    context_object_name = "requests"
+
+    def get_queryset(self):
+        actor_pen = _get_selected_pen(self.request.user)
+        return (
+            FollowRequest.objects.filter(
+                target=actor_pen, status=FollowRequest.Status.PENDING, expires_at__gt=timezone.now()
+            )
+            .select_related("requester")
+            .order_by("-created_at")
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["pen"] = _get_selected_pen(self.request.user)
+        context["pending_count"] = context["requests"].count()
         return context
 
 

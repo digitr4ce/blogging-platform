@@ -1,4 +1,5 @@
 import uuid
+from enum import StrEnum
 from typing import ClassVar
 
 from django.db import models
@@ -6,6 +7,12 @@ from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.text import slugify
+
+
+class ExcludeMode(StrEnum):
+    BOTH = "both"
+    BLOCKED = "blocked"
+    MUTED = "muted"
 
 
 class Follow(models.Model):
@@ -39,11 +46,98 @@ class Follow(models.Model):
         return f"{self.follower_id} -> {self.following_id}"
 
 
+class Block(models.Model):
+    """
+    Block = the user no longer sees my profile (404). I no longer see their profile.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    blocker = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="blocks_initiated",
+    )
+    blocked = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="blocks_received",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["blocker", "blocked"], name="unique_block"),
+            models.CheckConstraint(
+                condition=~models.Q(blocker=models.F("blocked")),
+                name="blocker_not_blocked",
+            ),
+        ]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["blocker", "-created_at"]),
+            models.Index(fields=["blocked", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.blocker_id} -> {self.blocked_id} [block]"
+
+
+class Mute(models.Model):
+    """
+    Mute = I no longer see this user's posts.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    muter = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="mutes_initiated",
+    )
+    muted = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="mutes_received",
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(fields=["muter", "muted"], name="unique_mute"),
+            models.CheckConstraint(
+                condition=~models.Q(muter=models.F("muted")),
+                name="muter_not_muted",
+            ),
+        ]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["muter", "-created_at"]),
+            models.Index(fields=["muted", "-created_at"]),
+        ]
+
+    def __str__(self):
+        return f"{self.muter_id} -> {self.muted_id} [mute]"
+
+
+def has_block_between(first_pen, second_pen):
+    return Block.objects.filter(
+        models.Q(blocker=first_pen, blocked=second_pen)
+        | models.Q(blocker=second_pen, blocked=first_pen)
+    ).exists()
+
+
+def blocked_ids_for_pen(actor_pen):
+    blocked_pen_ids = set(Block.objects.filter(blocker=actor_pen).values_list("blocked_id", flat=True))
+    blocked_pen_ids |= set(Block.objects.filter(blocked=actor_pen).values_list("blocker_id", flat=True))
+    return blocked_pen_ids
+
+
+def muted_ids_for_pen(actor_pen):
+    return set(Mute.objects.filter(muter=actor_pen).values_list("muted_id", flat=True))
+
+
 class FollowRequest(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
         ACCEPTED = "accepted", "Accepted"
         DECLINED = "declined", "Declined"
+        # Do not allow any more follow requests from the pen name.
+        # TODO: Add post visibility setting - followers-only.
         DISALLOWED = "disallowed", "Disallowed"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

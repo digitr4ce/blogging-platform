@@ -30,6 +30,8 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [ ] **RSS**: Automated RSS and Atom feeds?
 * [ ] **Basic Search:** Full-text PostgreSQL search across post titles, content, and hashtags.
 * [x] **Followers and following system:** Subscribe to other users. Main view is their posts. Clicking _Discover_ has to be a decision taken by the user.
+* [x] **Block / Mute:** Bidirectional block + mute per pen, with cascade deletes and feed filtering.
+* [x] **Settings & Notifications:** Per-pen `social/settings/` and `social/notifications/` for follow requests, blocks, and mutes.
 * [ ] **Moderate your followers and following pages:** Single page to remove following and followers, including follow requests you send, and to quickly see everyone you follow or who follows you.
 * ## Standard Discussion Layer
 

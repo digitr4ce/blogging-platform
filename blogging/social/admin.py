@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Follow, FollowRequest, PostTag, Tag, TopicSubscription
+from .models import Block, Follow, FollowRequest, Mute, PostTag, Tag, TopicSubscription
 
 
 @admin.register(Follow)
@@ -44,3 +44,17 @@ class PostTagAdmin(admin.ModelAdmin):
 class TopicSubscriptionAdmin(admin.ModelAdmin):
     list_display = ("pen_name", "tag", "created_at")
     list_filter = ("created_at",)
+
+
+@admin.register(Block)
+class BlockAdmin(admin.ModelAdmin):
+    list_display = ("blocker", "blocked", "created_at")
+    list_filter = ("created_at",)
+    search_fields = ("blocker__nickname", "blocked__nickname")
+
+
+@admin.register(Mute)
+class MuteAdmin(admin.ModelAdmin):
+    list_display = ("muter", "muted", "created_at")
+    list_filter = ("created_at",)
+    search_fields = ("muter__nickname", "muted__nickname")

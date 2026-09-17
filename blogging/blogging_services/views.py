@@ -4,11 +4,49 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
-from social.models import Follow, FollowRequest, Tag, TopicSubscription
+from social.models import (
+    ExcludeMode,
+    Follow,
+    FollowRequest,
+    Mute,
+    Tag,
+    TopicSubscription,
+)
+from social.models import (
+    blocked_ids_for_pen as _blocked_ids_for_pen,
+)
+from social.models import (
+    has_block_between as _has_block_between,
+)
+from social.models import (
+    muted_ids_for_pen as _muted_ids_for_pen,
+)
 from users.models import PenName, UserProfile
 
 from .forms import PostForm
 from .models import Post
+
+
+def _exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode: ExcludeMode = ExcludeMode.BOTH):
+    if not actor:
+        return queryset
+    excluded_pen_ids = set()
+    if mode in (ExcludeMode.BOTH, ExcludeMode.BLOCKED):
+        excluded_pen_ids |= _blocked_ids_for_pen(actor)
+    if mode in (ExcludeMode.BOTH, ExcludeMode.MUTED):
+        excluded_pen_ids |= _muted_ids_for_pen(actor)
+    return queryset.exclude(**{field: excluded_pen_ids})
+
+
+def _get_active_actor(user):
+    if not user or not getattr(user, "is_authenticated", False):
+        return None
+    profile = UserProfile.objects.filter(user=user).first()
+    if not profile or not profile.selected_pen_name_id:
+        return None
+    return PenName.objects.filter(
+        pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
+    ).first()
 
 
 def _follow_context(user, target_pen):
@@ -16,8 +54,12 @@ def _follow_context(user, target_pen):
     selected = get_object_or_404(PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE)
     if str(target_pen.pk) in (profile.pen_name_ids or []) or selected.pk == target_pen.pk:
         return {"is_self": True}
+    is_blocked = _has_block_between(selected, target_pen)
+    is_muted = Mute.objects.filter(muter=selected, muted=target_pen).exists()
     return {
         "is_self": False,
+        "is_blocked": is_blocked,
+        "is_muted": is_muted,
         "is_following": Follow.objects.filter(follower=selected, following=target_pen).exists(),
         "is_pending": FollowRequest.objects.filter(
             requester=selected, target=target_pen, status=FollowRequest.Status.PENDING
@@ -26,18 +68,18 @@ def _follow_context(user, target_pen):
 
 
 def _trending_tags(limit=20, user=None):
-    vis = [Post.Visibility.PUBLIC]
+    visibility_values = [Post.Visibility.PUBLIC]
     if user and user.is_authenticated:
-        vis.append(Post.Visibility.LOGGED_IN)
-    return (
-        Tag.objects.filter(
-            posttag__post__visibility__in=vis,
-            posttag__post__published_at__lte=timezone.now(),
-            posttag__post__pen_name__status=PenName.Status.ACTIVE,
-        )
-        .annotate(post_count=Count("posttag", distinct=True))
-        .order_by("-post_count")[:limit]
+        visibility_values.append(Post.Visibility.LOGGED_IN)
+    tags_queryset = Tag.objects.filter(
+        posttag__post__visibility__in=visibility_values,
+        posttag__post__published_at__lte=timezone.now(),
+        posttag__post__pen_name__status=PenName.Status.ACTIVE,
     )
+    tags_queryset = _exclude_blocked_muted(
+        tags_queryset, _get_active_actor(user), field="posttag__post__pen_name_id__in", mode=ExcludeMode.BOTH
+    )
+    return tags_queryset.annotate(post_count=Count("posttag", distinct=True)).order_by("-post_count")[:limit]
 
 
 def _visible_posts(user):
@@ -45,9 +87,10 @@ def _visible_posts(user):
         published_at__lte=timezone.now(),
         pen_name__status=PenName.Status.ACTIVE,
     )
-    if user and user.is_authenticated:
-        return base.filter(visibility__in=[Post.Visibility.PUBLIC, Post.Visibility.LOGGED_IN])
-    return base.filter(visibility=Post.Visibility.PUBLIC)
+    if not user or not user.is_authenticated:
+        return base.filter(visibility=Post.Visibility.PUBLIC)
+    queryset = base.filter(visibility__in=[Post.Visibility.PUBLIC, Post.Visibility.LOGGED_IN])
+    return _exclude_blocked_muted(queryset, _get_active_actor(user))
 
 
 @login_required
@@ -82,6 +125,7 @@ def index(request):
             .distinct()
             .order_by("-published_at", "-created_at")
         )
+        posts = _exclude_blocked_muted(posts, selected_pen)
 
     return render(
         request,
@@ -196,6 +240,8 @@ class PostListView(TrendingTagsMixin, ListView):
             context["subscribed_tag_ids"] = set(
                 TopicSubscription.objects.filter(pen_name=selected_pen).values_list("tag_id", flat=True)
             )
+            context["blocked_ids"] = _blocked_ids_for_pen(selected_pen)
+            context["muted_ids"] = _muted_ids_for_pen(selected_pen)
         return context
 
 
@@ -213,19 +259,22 @@ class PostDetailView(DetailView):
     def get_object(self, queryset=None):
         if queryset is None:
             queryset = self.get_queryset()
-        obj = get_object_or_404(
+        post_obj = get_object_or_404(
             queryset,
             slug=self.kwargs.get(self.slug_url_kwarg),
             pen_name__nickname=self.kwargs.get("pen_slug"),
         )
-        is_private = obj.visibility == Post.Visibility.PRIVATE
+        is_private = post_obj.visibility == Post.Visibility.PRIVATE
         is_logged_in_only = (
-            obj.visibility == Post.Visibility.LOGGED_IN and not self.request.user.is_authenticated
+            post_obj.visibility == Post.Visibility.LOGGED_IN and not self.request.user.is_authenticated
         )
-        is_not_published = obj.published_at is None or obj.published_at > timezone.now()
+        is_not_published = post_obj.published_at is None or post_obj.published_at > timezone.now()
         if is_private or is_logged_in_only or is_not_published:
             raise Http404()
-        return obj
+        actor_pen = _get_active_actor(self.request.user)
+        if actor_pen and _has_block_between(actor_pen, post_obj.pen_name):
+            raise Http404("Not available")
+        return post_obj
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -241,14 +290,17 @@ class PenNameProfileView(DetailView):
     template_name = "blogging_services/pen_profile.html"
 
     def get_object(self, queryset=None):
-        pen = get_object_or_404(PenName, nickname=self.kwargs.get("pen_slug"), status=PenName.Status.ACTIVE)
-        return pen
+        target_pen = get_object_or_404(PenName, nickname=self.kwargs.get("pen_slug"), status=PenName.Status.ACTIVE)
+        actor_pen = _get_active_actor(self.request.user)
+        if actor_pen and _has_block_between(actor_pen, target_pen):
+            raise Http404("Not available")
+        return target_pen
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        pen = self.object
+        target_pen = self.object
         base_posts = Post.objects.select_related("pen_name").filter(
-            pen_name=pen,
+            pen_name=target_pen,
             pen_name__status=PenName.Status.ACTIVE,
             published_at__lte=timezone.now(),
         )
@@ -258,5 +310,5 @@ class PenNameProfileView(DetailView):
             visibility_filter = [Post.Visibility.PUBLIC]
         context["posts"] = base_posts.filter(visibility__in=visibility_filter)
         if self.request.user.is_authenticated:
-            context.update(_follow_context(self.request.user, pen))
+            context.update(_follow_context(self.request.user, target_pen))
         return context

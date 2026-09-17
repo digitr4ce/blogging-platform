@@ -1,0 +1,14 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Muted pen names - {{ pen.display_nickname }}{% endblock %}
+{% block content %}
+  <h1>Muted pen names for {{ pen.display_nickname }}</h1>
+  <p><small>You stopped seeing their posts.</small></p>
+  {% for mute in mutes %}
+    <div id="mute-{{ mute.muted.nickname }}">
+      <p><strong>{{ mute.muted.display_nickname }}</strong> <span class="muted">({{ mute.muted.nickname }})</span> muted on {{ mute.created_at|date:"M j, Y" }}</p>
+      {% include "social/_mute_button.html" with pen=mute.muted is_muted=True %}
+    </div>
+  {% empty %}
+    <p>No muted pen names.</p>
+  {% endfor %}
+{% endblock %}
