@@ -19,31 +19,31 @@ class Command(BaseCommand):
         seeds = [
             (
                 "alice-seed_script",
-                "pen-alice-seed",
+                "pen_name-alice-seed",
                 "Writes essays on tech & culture",
                 PenName.FollowPrivacy.PRIVATE,
             ),
             (
                 "bob-seed_script",
-                "pen-bob-seed",
+                "pen_name-bob-seed",
                 "Longform fiction",
                 PenName.FollowPrivacy.PUBLIC,
             ),
             (
                 "carol-seed_script",
-                "pen-carol-seed",
+                "pen_name-carol-seed",
                 "Philosophy & essays",
                 PenName.FollowPrivacy.PRIVATE,
             ),
         ]
-        pens = {}
+        pen_names = {}
         for username, nickname, bio, privacy in seeds:
             user, created = User.objects.get_or_create(username=username)
             if created:
                 user.set_password("password123")
                 user.save()
                 self.stdout.write(f"Created user {username} / password123")
-            pen, _ = PenName.objects.update_or_create(
+            pen_name, _ = PenName.objects.update_or_create(
                 nickname=nickname,
                 defaults={
                     "bio": bio,
@@ -51,16 +51,16 @@ class Command(BaseCommand):
                     "status": PenName.Status.ACTIVE,
                 },
             )
-            pens[nickname] = pen
+            pen_names[nickname] = pen_name
             profile, _ = UserProfile.objects.get_or_create(user=user)
-            profile.pen_name_ids = [str(pen.pk)]
-            profile.selected_pen_name_id = str(pen.pk)
+            profile.pen_name_ids = [str(pen_name.pk)]
+            profile.selected_pen_name_id = str(pen_name.pk)
             profile.save()
-            self.stdout.write(f"  pen {nickname} -> {username} privacy={privacy}")
+            self.stdout.write(f"  pen_name {nickname} -> {username} privacy={privacy}")
 
         post_specs = [
             (
-                "pen-alice-seed",
+                "pen_name-alice-seed",
                 "RTTD",
                 "rttd",
                 Post.Visibility.PUBLIC,
@@ -69,7 +69,7 @@ class Command(BaseCommand):
                 ["essays", "tech", "culture"],
             ),
             (
-                "pen-alice-seed",
+                "pen_name-alice-seed",
                 "Private Thoughts",
                 "private-thoughts",
                 Post.Visibility.PRIVATE,
@@ -78,7 +78,7 @@ class Command(BaseCommand):
                 ["personal", "diary"],
             ),
             (
-                "pen-alice-seed",
+                "pen_name-alice-seed",
                 "Logged In Essay",
                 "logged-in-essay",
                 Post.Visibility.LOGGED_IN,
@@ -87,7 +87,7 @@ class Command(BaseCommand):
                 ["essays", "community"],
             ),
             (
-                "pen-alice-seed",
+                "pen_name-alice-seed",
                 "Draft Idea",
                 "draft-idea",
                 Post.Visibility.PUBLIC,
@@ -96,7 +96,7 @@ class Command(BaseCommand):
                 ["draft", "ideas"],
             ),
             (
-                "pen-alice-seed",
+                "pen_name-alice-seed",
                 "Future Post",
                 "future-post",
                 Post.Visibility.PUBLIC,
@@ -105,16 +105,16 @@ class Command(BaseCommand):
                 ["future", "tech"],
             ),
             (
-                "pen-bob-seed",
+                "pen_name-bob-seed",
                 "Public Fiction",
                 "public-fiction",
                 Post.Visibility.PUBLIC,
                 -24,
-                "Public fiction by pen-bob-seed",
+                "Public fiction by pen_name-bob-seed",
                 ["fiction", "storytelling", "cyberpunk"],
             ),
             (
-                "pen-bob-seed",
+                "pen_name-bob-seed",
                 "Alice For Bob",
                 "alice-for-bob",
                 Post.Visibility.LOGGED_IN,
@@ -123,7 +123,7 @@ class Command(BaseCommand):
                 ["fiction", "community", "collab"],
             ),
             (
-                "pen-carol-seed",
+                "pen_name-carol-seed",
                 "Philosophy Intro",
                 "philosophy-intro",
                 Post.Visibility.PUBLIC,
@@ -134,33 +134,33 @@ class Command(BaseCommand):
         ]
 
         for pen_name, title, slug, visibility, offset_hours, desc, tags in post_specs:
-            pen = pens[pen_name]
+            pen_name = pen_names[pen_name]
             published_at = (
                 None if offset_hours is None else now + timedelta(hours=offset_hours)
             )
             post, created = Post.objects.update_or_create(
-                pen_name=pen,
+                pen_name=pen_name,
                 slug=slug,
                 defaults={
                     "title": title,
                     "description": desc,
-                    "content": f"<p>{desc}</p><p>Demo content for <strong>{title}</strong> by {pen.nickname}.</p>",
+                    "content": f"<p>{desc}</p><p>Demo content for <strong>{title}</strong> by {pen_name.nickname}.</p>",
                     "visibility": visibility,
                     "published_at": published_at,
                 },
             )
             self.stdout.write(
-                f"  post {pen.nickname}/{slug} ({visibility}, published_at={published_at}) {'created' if created else 'updated'}"
+                f"  post {pen_name.nickname}/{slug} ({visibility}, published_at={published_at}) {'created' if created else 'updated'}"
             )
             for tag_name in tags:
                 tag, _ = Tag.objects.get_or_create(name=tag_name)
                 PostTag.objects.get_or_create(post=post, tag=tag)
 
-        alice_pen = pens["pen-alice-seed"]
-        bob_pen = pens["pen-bob-seed"]
+        alice_pen_name = pen_names["pen_name-alice-seed"]
+        bob_pen_name = pen_names["pen_name-bob-seed"]
         _, created = FollowRequest.objects.get_or_create(
-            requester=bob_pen,
-            target=alice_pen,
+            requester=bob_pen_name,
+            target=alice_pen_name,
             defaults={
                 "status": FollowRequest.Status.PENDING,
                 "expires_at": now + timedelta(days=15),
@@ -169,7 +169,7 @@ class Command(BaseCommand):
         )
         if created:
             self.stdout.write(
-                "  follow request: pen-bob-seed -> pen-alice-seed (pending)"
+                "  follow request: pen_name-bob-seed -> pen_name-alice-seed (pending)"
             )
 
         self.stdout.write(

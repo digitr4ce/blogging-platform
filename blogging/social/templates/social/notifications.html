@@ -1,11 +1,11 @@
 {% extends "blogging_services/_base.html" %}
-{% block title %}Notifications - {{ pen.display_nickname }}{% endblock %}
+{% block title %}Notifications - {{ pen_name.display_nickname }}{% endblock %}
 {% block content %}
-  <h1>Notifications for {{ pen.display_nickname }}</h1>
+  <h1>Notifications for {{ pen_name.display_nickname }}</h1>
   <h2>Follow Requests{% if pending_count %} ({{ pending_count }} new){% endif %}</h2>
   {% for req in requests %}
     <div id="request-{{ req.pk }}">
-      <p>{% include "blogging_services/_pen_link.html" with pen=req.requester %} — {{ req.created_at|date:"M j, Y H:i" }}</p>
+      <p>{% include "blogging_services/_pen_link.html" with pen_name=req.requester %} — {{ req.created_at|date:"M j, Y H:i" }}</p>
       {% include "social/_request_action.html" with url_name="social:accept_request" label="Accept" %}
       {% include "social/_request_action.html" with url_name="social:decline_request" label="Decline" %}
       {% include "social/_request_action.html" with url_name="social:disallow_request" label="Disallow" title="Permanently block this user from requesting again" %}

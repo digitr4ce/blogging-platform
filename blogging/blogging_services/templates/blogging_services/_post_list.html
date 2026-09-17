@@ -3,7 +3,7 @@
     <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
     <div>
       <small>
-        by {% include "blogging_services/_pen_link.html" with pen=post.pen_name %}
+        by {% include "blogging_services/_pen_link.html" with pen_name=post.pen_name %}
         {% if post.visibility == "logged_in" %} logged-in only{% endif %}
         <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
         {% if post.updated_at|date:"U" != post.published_at|date:"U" %} updated {{ post.updated_at|date:"M j, Y" }}{% endif %}
@@ -15,9 +15,9 @@
       {% endif %}
     </div>
     {% if user.is_authenticated and vault_ids and post.pen_name.id|stringformat:"s" not in vault_ids %}
-      {% include "social/_follow_button.html" with pen=post.pen_name post=post %}
-      {% include "social/_block_button.html" with pen=post.pen_name post=post %}
-      {% include "social/_mute_button.html" with pen=post.pen_name post=post %}
+      {% include "social/_follow_button.html" with pen_name=post.pen_name post=post %}
+      {% include "social/_block_button.html" with pen_name=post.pen_name post=post %}
+      {% include "social/_mute_button.html" with pen_name=post.pen_name post=post %}
     {% endif %}
     <p>{{ post.description }}</p>
   </div>

@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -50,8 +52,8 @@ class Post(models.Model):
     )
 
     class Meta:
-        ordering = ["-published_at", "-created_at"]
-        constraints = [
+        ordering: ClassVar[list[str]] = ["-published_at", "-created_at"]
+        constraints: ClassVar[list[models.UniqueConstraint]] = [
             models.UniqueConstraint(
                 fields=["pen_name", "slug"],
                 name="unique_pen_slug",
@@ -61,7 +63,7 @@ class Post(models.Model):
                 name="unique_pen_title",
             ),
         ]
-        indexes = [
+        indexes: ClassVar[list[models.Index]] = [
             models.Index(fields=["visibility", "-published_at"]),
         ]
 
@@ -76,7 +78,7 @@ class Post(models.Model):
     def get_absolute_url(self):
         return reverse(
             "post_detail",
-            kwargs={"pen_slug": self.pen_name.nickname, "slug": self.slug},
+            kwargs={"pen_name_slug": self.pen_name.nickname, "slug": self.slug},
         )
 
     def __str__(self):

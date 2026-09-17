@@ -5,12 +5,24 @@ from . import views
 app_name = "social"
 
 urlpatterns = [
-    path("pen/<str:pen_slug>/follow/", views.follow_pen, name="follow_pen"),
-    path("pen/<str:pen_slug>/unfollow/", views.unfollow_pen, name="unfollow_pen"),
-    path("pen/<str:pen_slug>/block/", views.block_pen, name="block_pen"),
-    path("pen/<str:pen_slug>/unblock/", views.unblock_pen, name="unblock_pen"),
-    path("pen/<str:pen_slug>/mute/", views.mute_pen, name="mute_pen"),
-    path("pen/<str:pen_slug>/unmute/", views.unmute_pen, name="unmute_pen"),
+    path(
+        "pen/<str:pen_name_slug>/follow/", views.follow_pen_name, name="follow_pen_name"
+    ),
+    path(
+        "pen/<str:pen_name_slug>/unfollow/",
+        views.unfollow_pen_name,
+        name="unfollow_pen_name",
+    ),
+    path("pen/<str:pen_name_slug>/block/", views.block_pen_name, name="block_pen_name"),
+    path(
+        "pen/<str:pen_name_slug>/unblock/",
+        views.unblock_pen_name,
+        name="unblock_pen_name",
+    ),
+    path("pen/<str:pen_name_slug>/mute/", views.mute_pen_name, name="mute_pen_name"),
+    path(
+        "pen/<str:pen_name_slug>/unmute/", views.unmute_pen_name, name="unmute_pen_name"
+    ),
     path("tags/<slug:tag>/subscribe/", views.subscribe_tag, name="tag_subscribe"),
     path("tags/<slug:tag>/unsubscribe/", views.unsubscribe_tag, name="tag_unsubscribe"),
     path("requests/", views.FollowRequestListView.as_view(), name="follow_requests"),

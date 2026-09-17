@@ -2,7 +2,7 @@
 {% block title %}Home - Community Feed{% endblock %}
 {% block content %}
   <h1>Welcome to Bloggin-Platform</h1>
-  <p>Community feed - posts from pens you follow or tags you subscribe. <a href="{% url 'discover' %}">Discover all public posts →</a></p>
+  <p>Community feed - posts from pen_names you follow or tags you subscribe. <a href="{% url 'discover' %}">Discover all public posts →</a></p>
   <p>
     <small>
       Feed mode:
@@ -19,7 +19,7 @@
         <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
         <div>
           <small>
-            by {% include "blogging_services/_pen_link.html" with pen=post.pen_name %}
+            by {% include "blogging_services/_pen_link.html" with pen_name=post.pen_name %}
             <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
           </small>
           {% if post.tags.all %}
@@ -31,7 +31,7 @@
         <p>{{ post.description }}</p>
       </div>
     {% empty %}
-      <p><em>No posts yet. Follow pens or subscribe to tags to populate your feed - try <a href="{% url 'discover' %}">Discover</a>.</em></p>
+      <p><em>No posts yet. Follow pen_names or subscribe to tags to populate your feed - try <a href="{% url 'discover' %}">Discover</a>.</em></p>
     {% endfor %}
   </section>
 {% endblock %}

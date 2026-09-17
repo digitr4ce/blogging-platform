@@ -28,7 +28,7 @@ from .utils import SelectedPenNameMixin, is_disallowed, with_selected_pen_name
 @login_required
 @require_POST
 @with_selected_pen_name
-def follow_pen(request, actor_pen_name, pen_name_slug):
+def follow_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
     )
@@ -37,7 +37,7 @@ def follow_pen(request, actor_pen_name, pen_name_slug):
         raise Http404("Not available")
 
     if is_disallowed(actor_pen_name, target):
-        raise Http404("Disallowed")
+        raise PermissionDenied("Follow requests disallowed")
 
     if actor_pen_name.pk == target.pk:
         raise PermissionDenied("Cannot follow self")
@@ -82,7 +82,7 @@ def follow_pen(request, actor_pen_name, pen_name_slug):
         )
 
     if existing.status == FollowRequest.Status.DISALLOWED:
-        raise Http404("Disallowed")
+        raise PermissionDenied("Follow requests disallowed")
 
     if existing.status == FollowRequest.Status.PENDING and existing.is_expired():
         existing.status = FollowRequest.Status.DECLINED
@@ -99,13 +99,13 @@ def follow_pen(request, actor_pen_name, pen_name_slug):
 
     if existing.status == FollowRequest.Status.DECLINED:
         if existing.attempt_count > 3:
-            raise Http404("Not allowed anymore")
+            raise PermissionDenied("Not allowed anymore")
         days = getattr(settings, "FOLLOW_BACKOFF_DAYS", 15) * existing.attempt_count
         if timezone.now() < existing.declined_at + timedelta(days=days):
             remaining = (
                 existing.declined_at + timedelta(days=days) - timezone.now()
             ).days + 1
-            raise Http404(f"Please try again in {remaining} days")
+            raise PermissionDenied(f"Please try again in {remaining} days")
         existing.status = FollowRequest.Status.PENDING
         existing.attempt_count += 1
         existing.created_at = timezone.now()
@@ -123,7 +123,7 @@ def follow_pen(request, actor_pen_name, pen_name_slug):
 @login_required
 @require_POST
 @with_selected_pen_name
-def unfollow_pen(request, actor_pen_name, pen_name_slug):
+def unfollow_pen_name(request, actor_pen_name, pen_name_slug):
     target_pen_name = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
     )
@@ -193,7 +193,7 @@ def decline_request(request, actor_pen_name, request_id):
 @with_selected_pen_name
 def disallow_request(request, actor_pen_name, request_id):
     # DISALLOWED prevents further follow requests; public posts remain visible (distinct from Block which hides posts).
-    # TODO: implement separate management UI user settings to manage DISALLOWED pen_name names.
+    # TODO: implement separate management UI user settings to manage DISALLOWED pen names.
     follow_request = get_object_or_404(
         FollowRequest, pk=request_id, target=actor_pen_name
     )
@@ -210,7 +210,7 @@ def disallow_request(request, actor_pen_name, request_id):
 @login_required
 @require_POST
 @with_selected_pen_name
-def block_pen(request, actor_pen_name, pen_name_slug):
+def block_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
     )
@@ -246,7 +246,7 @@ def block_pen(request, actor_pen_name, pen_name_slug):
 @login_required
 @require_POST
 @with_selected_pen_name
-def unblock_pen(request, actor_pen_name, pen_name_slug):
+def unblock_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
     )
@@ -262,7 +262,7 @@ def unblock_pen(request, actor_pen_name, pen_name_slug):
 @login_required
 @require_POST
 @with_selected_pen_name
-def mute_pen(request, actor_pen_name, pen_name_slug):
+def mute_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
     )
@@ -285,7 +285,7 @@ def mute_pen(request, actor_pen_name, pen_name_slug):
 @login_required
 @require_POST
 @with_selected_pen_name
-def unmute_pen(request, actor_pen_name, pen_name_slug):
+def unmute_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
     )

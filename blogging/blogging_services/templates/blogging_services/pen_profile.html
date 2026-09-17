@@ -10,11 +10,11 @@
   {% endif %}
   {% if user.is_authenticated and not is_self %}
     {% if is_blocked %}
-      {% include "social/_block_button.html" with pen=object is_blocked=is_blocked %}
+      {% include "social/_block_button.html" with pen_name=object is_blocked=is_blocked %}
     {% else %}
-      {% include "social/_follow_button.html" with pen=object is_following=is_following is_pending=is_pending %}
-      {% include "social/_block_button.html" with pen=object is_blocked=is_blocked %}
-      {% include "social/_mute_button.html" with pen=object is_muted=is_muted %}
+      {% include "social/_follow_button.html" with pen_name=object is_following=is_following is_pending=is_pending %}
+      {% include "social/_block_button.html" with pen_name=object is_blocked=is_blocked %}
+      {% include "social/_mute_button.html" with pen_name=object is_muted=is_muted %}
     {% endif %}
   {% endif %}
   <h2>Posts by {{ object.display_nickname }}</h2>

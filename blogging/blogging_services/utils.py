@@ -8,9 +8,9 @@ from social.models import (
     FollowRequest,
     Mute,
     Tag,
-    blocked_ids_for_pen,
+    blocked_ids_for_pen_name,
     has_block_between,
-    muted_ids_for_pen,
+    muted_ids_for_pen_name,
 )
 from users.models import PenName, UserProfile
 
@@ -24,9 +24,9 @@ def exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode=None):
         mode = ExcludeMode.BOTH
     excluded_pen_ids = set()
     if mode in (ExcludeMode.BOTH, ExcludeMode.BLOCKED):
-        excluded_pen_ids |= blocked_ids_for_pen(actor)
+        excluded_pen_ids |= blocked_ids_for_pen_name(actor)
     if mode in (ExcludeMode.BOTH, ExcludeMode.MUTED):
-        excluded_pen_ids |= muted_ids_for_pen(actor)
+        excluded_pen_ids |= muted_ids_for_pen_name(actor)
     return queryset.exclude(**{field: excluded_pen_ids})
 
 

@@ -125,18 +125,24 @@ def has_block_between(first_pen, second_pen):
     ).exists()
 
 
-def blocked_ids_for_pen(actor_pen):
+def blocked_ids_for_pen_name(actor_pen_name):
     blocked_pen_ids = set(
-        Block.objects.filter(blocker=actor_pen).values_list("blocked_id", flat=True)
+        Block.objects.filter(blocker=actor_pen_name).values_list(
+            "blocked_id", flat=True
+        )
     )
     blocked_pen_ids |= set(
-        Block.objects.filter(blocked=actor_pen).values_list("blocker_id", flat=True)
+        Block.objects.filter(blocked=actor_pen_name).values_list(
+            "blocker_id", flat=True
+        )
     )
     return blocked_pen_ids
 
 
-def muted_ids_for_pen(actor_pen):
-    return set(Mute.objects.filter(muter=actor_pen).values_list("muted_id", flat=True))
+def muted_ids_for_pen_name(actor_pen_name):
+    return set(
+        Mute.objects.filter(muter=actor_pen_name).values_list("muted_id", flat=True)
+    )
 
 
 class FollowRequest(models.Model):

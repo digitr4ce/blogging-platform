@@ -1,11 +1,11 @@
 {% extends "blogging_services/_base.html" %}
-{% block title %}Blocked pens - {{ pen.display_nickname }}{% endblock %}
+{% block title %}Blocked pen_names - {{ pen_name.display_nickname }}{% endblock %}
 {% block content %}
-  <h1>Blocked pen names for {{ pen.display_nickname }}</h1>
+  <h1>Blocked pen names for {{ pen_name.display_nickname }}</h1>
   {% for block in blocks %}
     <div id="block-{{ block.blocked.nickname }}">
       <p><strong>{{ block.blocked.display_nickname }}</strong> <span class="muted">({{ block.blocked.nickname }})</span> blocked on {{ block.created_at|date:"M j, Y" }} </p>
-      {% include "social/_block_button.html" with pen=block.blocked is_blocked=True %}
+      {% include "social/_block_button.html" with pen_name=block.blocked is_blocked=True %}
     </div>
   {% empty %}
     <p>No blocked pen names.</p>

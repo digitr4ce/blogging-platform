@@ -12,13 +12,13 @@ from social.models import (
     TopicSubscription,
 )
 from social.models import (
-    blocked_ids_for_pen as _blocked_ids_for_pen,
+    blocked_ids_for_pen_name as _blocked_ids_for_pen,
 )
 from social.models import (
     has_block_between as _has_block_between,
 )
 from social.models import (
-    muted_ids_for_pen as _muted_ids_for_pen,
+    muted_ids_for_pen_name as _muted_ids_for_pen,
 )
 from users.models import PenName, UserProfile
 

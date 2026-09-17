@@ -2,8 +2,8 @@
 {% block content %}
     <form method="post">{% csrf_token %}
         <p>Ban owners of {{ pen_names|length }} pen name(s)? This deanonymizes vault and is audited.</p>
-        <ul>{% for pen in pen_names %}<li>{{ pen.nickname }} ({{ pen.pk }}) - {{ pen.status }}</li>{% endfor %}</ul>
-        {% for pen in pen_names %}<input type="hidden" name="_selected_action" value="{{ pen.pk }}">{% endfor %}
+        <ul>{% for pen_name in pen_names %}<li>{{ pen_name.nickname }} ({{ pen_name.pk }}) - {{ pen_name.status }}</li>{% endfor %}</ul>
+        {% for pen_name in pen_names %}<input type="hidden" name="_selected_action" value="{{ pen_name.pk }}">{% endfor %}
         <input type="hidden" name="action" value="{{ action }}">
         <input type="hidden" name="select_across" value="0">
         <input type="hidden" name="confirmed" value="true">

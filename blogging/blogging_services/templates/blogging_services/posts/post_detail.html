@@ -13,7 +13,7 @@
         <h2>{{ object.title }}</h2>
         <p>
             <small>
-                by {% include "blogging_services/_pen_link.html" with pen=object.pen_name %}
+                by {% include "blogging_services/_pen_link.html" with pen_name=object.pen_name %}
                 {% if object.visibility == "logged_in" %} logged-in only{% endif %}
                 <time datetime="{{ object.published_at|date:'c' }}">Published {{ object.published_at|date:"M j, Y" }}</time>
                 {% if object.updated_at|date:"U" != object.published_at|date:"U" %} <time datetime="{{ object.updated_at|date:'c' }}">Updated {{ object.updated_at|date:"M j, Y" }}</time>{% endif %}
@@ -21,11 +21,11 @@
         </p>
         {% if user.is_authenticated and not is_self %}
             {% if is_blocked %}
-                {% include "social/_block_button.html" with pen=object.pen_name is_blocked=is_blocked %}
+                {% include "social/_block_button.html" with pen_name=object.pen_name is_blocked=is_blocked %}
             {% else %}
-                {% include "social/_follow_button.html" with pen=object.pen_name is_following=is_following is_pending=is_pending %}
-                {% include "social/_block_button.html" with pen=object.pen_name is_blocked=is_blocked %}
-                {% include "social/_mute_button.html" with pen=object.pen_name is_muted=is_muted %}
+                {% include "social/_follow_button.html" with pen_name=object.pen_name is_following=is_following is_pending=is_pending %}
+                {% include "social/_block_button.html" with pen_name=object.pen_name is_blocked=is_blocked %}
+                {% include "social/_mute_button.html" with pen_name=object.pen_name is_muted=is_muted %}
             {% endif %}
         {% endif %}
         {% if object.tags.all %}

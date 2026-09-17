@@ -61,10 +61,10 @@ class PenNameAdmin(admin.ModelAdmin):
                 "admin/users/reveal_and_ban_confirm.html",
                 {"pen_names": queryset, "action": "reveal_and_ban_owner"},
             )
-        for pen in queryset:
+        for pen_name in queryset:
             target_profile = None
             for profile in UserProfile.objects.iterator():
-                if str(pen.pk) in (profile.pen_name_ids or []):
+                if str(pen_name.pk) in (profile.pen_name_ids or []):
                     target_profile = profile
                     break
             user = target_profile.user
@@ -82,12 +82,12 @@ class PenNameAdmin(admin.ModelAdmin):
                 SecurityLog.objects.create(
                     actor=request.user,
                     target_user=user,
-                    pen_name=pen,
+                    pen_name=pen_name,
                     action="reveal_and_ban_failed",
                     reason=reason,
                 )
                 audit_logger.warning(
-                    f"AUDIT FAILED: Superuser '{request.user.username}' ({request.user.pk}) attempted re-ban PenName '{pen.nickname}' ({pen.pk}) -> User '{user.username}' ({user.pk}) reason='{reason}' - USER IS ALREADY BANNED"
+                    f"AUDIT FAILED: Superuser '{request.user.username}' ({request.user.pk}) attempted re-ban PenName '{pen_name.nickname}' ({pen_name.pk}) -> User '{user.username}' ({user.pk}) reason='{reason}' - USER IS ALREADY BANNED"
                 )
                 LogEntry.objects.create(
                     user_id=request.user.pk,
@@ -95,7 +95,7 @@ class PenNameAdmin(admin.ModelAdmin):
                     object_id=str(user.pk),
                     object_repr=str(user),
                     action_flag=CHANGE,
-                    change_message=f"Failed ban PenName {pen.pk} - USER IS ALREADY BANNED reason={reason}",
+                    change_message=f"Failed ban PenName {pen_name.pk} - USER IS ALREADY BANNED reason={reason}",
                 )
                 self.message_user(
                     request,
@@ -108,12 +108,12 @@ class PenNameAdmin(admin.ModelAdmin):
             SecurityLog.objects.create(
                 actor=request.user,
                 target_user=user,
-                pen_name=pen,
+                pen_name=pen_name,
                 action="reveal_and_ban",
                 reason=reason,
             )
             audit_logger.warning(
-                f"AUDIT: Superuser '{request.user.username}' ({request.user.pk}) deanonymized PenName '{pen.nickname}' ({pen.pk}) to User '{user.username}' ({user.pk}) reason='{reason}' and banned"
+                f"AUDIT: Superuser '{request.user.username}' ({request.user.pk}) deanonymized PenName '{pen_name.nickname}' ({pen_name.pk}) to User '{user.username}' ({user.pk}) reason='{reason}' and banned"
             )
             LogEntry.objects.create(
                 user_id=request.user.pk,
@@ -121,11 +121,11 @@ class PenNameAdmin(admin.ModelAdmin):
                 object_id=str(user.pk),
                 object_repr=str(user),
                 action_flag=CHANGE,
-                change_message=f"Banned via reveal_and_ban PenName {pen.pk} reason={reason}",
+                change_message=f"Banned via reveal_and_ban PenName {pen_name.pk} reason={reason}",
             )
             self.message_user(
                 request,
-                f"Banned {user.username} via {pen.nickname}",
+                f"Banned {user.username} via {pen_name.nickname}",
                 level=messages.SUCCESS,
             )
 

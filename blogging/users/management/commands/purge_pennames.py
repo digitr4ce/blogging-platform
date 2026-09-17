@@ -19,10 +19,10 @@ class Command(BaseCommand):
         if not to_purge:
             self.stdout.write("no pen names to purge")
             return
-        purged_ids = {str(pen.pk) for pen in to_purge}
-        for pen in to_purge:
+        purged_ids = {str(pen_name.pk) for pen_name in to_purge}
+        for pen_name in to_purge:
             # TODO: Consider changing this to something random?
-            pen.nickname = f"deleted-{pen.pk}"
+            pen_name.nickname = f"deleted-{pen_name.pk}"
         PenName.objects.bulk_update(to_purge, ["nickname"])
 
         stripped = 0

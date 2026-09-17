@@ -8,9 +8,11 @@ urlpatterns = [
     path("tags/", views.TagListView.as_view(), name="tag_list"),
     path("tags/<slug:tag>/", views.TagFeedView.as_view(), name="tag_feed"),
     path("editor/", views.create_post, name="create_post"),
-    path("<str:pen_slug>/", views.PenNameProfileView.as_view(), name="pen_profile"),
     path(
-        "<str:pen_slug>/<slug:slug>/",
+        "<str:pen_name_slug>/", views.PenNameProfileView.as_view(), name="pen_profile"
+    ),
+    path(
+        "<str:pen_name_slug>/<slug:slug>/",
         views.PostDetailView.as_view(),
         name="post_detail",
     ),

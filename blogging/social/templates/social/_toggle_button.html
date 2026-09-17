@@ -1,12 +1,12 @@
-<div id="{{ prefix }}-{{ pen.nickname }}{% if post %}-{{ post.pk }}{% endif %}">
-  {% if is_active or pen.id in active_ids %}
-    <form method="post" action="{% url active_url_name pen.nickname %}" hx-post="{% url active_url_name pen.nickname %}" hx-target="#{{ prefix }}-{{ pen.nickname }}{% if post %}-{{ post.pk }}{% endif %}" hx-swap="outerHTML">
+<div id="{{ prefix }}-{{ pen_name.nickname }}{% if post %}-{{ post.pk }}{% endif %}">
+  {% if is_active or pen_name.id in active_ids %}
+    <form method="post" action="{% url active_url_name pen_name.nickname %}" hx-post="{% url active_url_name pen_name.nickname %}" hx-target="#{{ prefix }}-{{ pen_name.nickname }}{% if post %}-{{ post.pk }}{% endif %}" hx-swap="outerHTML">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.path }}">
       <button type="submit">{{ active_label }}</button>
     </form>
   {% else %}
-    <form method="post" action="{% url inactive_url_name pen.nickname %}" hx-post="{% url inactive_url_name pen.nickname %}" hx-target="#{{ prefix }}-{{ pen.nickname }}{% if post %}-{{ post.pk }}{% endif %}" hx-swap="outerHTML">
+    <form method="post" action="{% url inactive_url_name pen_name.nickname %}" hx-post="{% url inactive_url_name pen_name.nickname %}" hx-target="#{{ prefix }}-{{ pen_name.nickname }}{% if post %}-{{ post.pk }}{% endif %}" hx-swap="outerHTML">
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.path }}">
       <button type="submit">{{ inactive_label }}</button>

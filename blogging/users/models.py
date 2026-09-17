@@ -77,7 +77,7 @@ class PenName(models.Model):
         return self.nickname
 
     def get_absolute_url(self):
-        return reverse("pen_profile", kwargs={"pen_slug": self.nickname})
+        return reverse("pen_profile", kwargs={"pen_name_slug": self.nickname})
 
     def __str__(self):
         return self.display_nickname
