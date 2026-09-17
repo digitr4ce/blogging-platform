@@ -1,80 +1,80 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Social Layer - Remaining Tasks</title>
-<style>
-  :root { --bg:#0f1115; --panel:#171a21; --text:#e6e8ee; --muted:#9aa3b2; --border:#262b38; --accent:#7aa2ff; --code:#0b0e14; }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
-  .wrap{max-width:900px;margin:0 auto;padding:28px 24px}
-  header{border-bottom:1px solid var(--border);margin-bottom:24px;padding-bottom:18px}
-  h1{font-size:26px;margin:0 0 6px;letter-spacing:-0.02em}
-  header p{margin:0;color:var(--muted);max-width:680px}
-  h2{font-size:16px;margin:28px 0 10px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted)}
-  h3{font-size:15px;margin:18px 0 8px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:14px 0}
-  code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13px}
-  code.inline{background:var(--code);border:1px solid var(--border);padding:2px 6px;border-radius:6px}
-  pre{background:var(--code);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px}
-  ul,ol{margin:8px 0;padding-left:22px}
-  li{margin:4px 0}
-  table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
-  th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
-  th{color:var(--muted);font-size:11px;letter-spacing:0.06em;text-transform:uppercase}
-  .muted{color:var(--muted)}
-  a{color:var(--accent);text-decoration:none}
-  a:hover{text-decoration:underline}
-</style>
-</head>
-<body>
-<div class="wrap">
-<header>
-  <h1>Social Layer - Remaining Tasks</h1>
-  <p>Implemented: <code class="inline">social</code> app, <code class="inline">PenName.bio/follow_privacy/message_privacy</code>, <code class="inline">Follow</code>/<code class="inline">FollowRequest</code> (per-pen, backoff via <code class="inline">settings.FOLLOW_BACKOFF_DAYS</code>), feeds <code class="inline">GET /</code> following + <code class="inline">GET /blog/</code> Discover, profiles <code class="inline">/<pen>/</code>, follow buttons + inbox via <code class="inline">_pen_link.html</code>/<code class="inline">_follow_button.html</code>, <code class="inline">postgres</code> (pure <code class="inline">psycopg[binary] + django.contrib.postgres</code>, <code class="inline">DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform</code>) + <code class="inline">docker-compose.yml</code> <code class="inline">postgres:16-alpine</code>, <code class="inline">social.Tag</code>/<code class="inline">PostTag</code> (<code class="inline">SlugField</code> + M2M), <code class="inline">TopicSubscription</code> + <code class="inline">tags/&lt;slug&gt;/subscribe</code> toggle + unified <code class="inline">mode=both|following|topics</code> feed, <code class="inline">PostForm</code> Alpine <code class="inline">tagChips</code> (<code class="inline">x-model</code>/<code class="inline">x-init</code> + <code class="inline">slugify</code> dedup), <code class="inline">TrendingTagsMixin</code>/<code class="inline">_trending_tags.html</code>/<code class="inline">tag_list</code>, <code class="inline">CollectionPage</code> + <code class="inline">BlogPosting</code> JSON-LD (<code class="inline">_ld_collection.html</code>/<code class="inline">_ld_blogposting.html</code>), <code class="inline">Block</code>/<code class="inline">Mute</code> (bidirectional block, muted scope everything, per-pen), <code class="inline">social/settings/</code> + <code class="inline">social/notifications/</code> + <code class="inline">blocks/</code>/<code class="inline">mutes/</code>. Below are remaining items.</p>
-</header>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Social Layer - Remaining Tasks</title>
+    <style>
+      :root { --bg:#0f1115; --panel:#171a21; --text:#e6e8ee; --muted:#9aa3b2; --border:#262b38; --accent:#7aa2ff; --code:#0b0e14; }
+      *{box-sizing:border-box}
+      html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+      .wrap{max-width:900px;margin:0 auto;padding:28px 24px}
+      header{border-bottom:1px solid var(--border);margin-bottom:24px;padding-bottom:18px}
+      h1{font-size:26px;margin:0 0 6px;letter-spacing:-0.02em}
+      header p{margin:0;color:var(--muted);max-width:680px}
+      h2{font-size:16px;margin:28px 0 10px;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted)}
+      h3{font-size:15px;margin:18px 0 8px}
+      .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:14px 0}
+      code{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:13px}
+      code.inline{background:var(--code);border:1px solid var(--border);padding:2px 6px;border-radius:6px}
+      pre{background:var(--code);border:1px solid var(--border);border-radius:10px;padding:14px 16px;overflow-x:auto;font-size:13px}
+      ul,ol{margin:8px 0;padding-left:22px}
+      li{margin:4px 0}
+      table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+      th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left}
+      th{color:var(--muted);font-size:11px;letter-spacing:0.06em;text-transform:uppercase}
+      .muted{color:var(--muted)}
+      a{color:var(--accent);text-decoration:none}
+      a:hover{text-decoration:underline}
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header>
+        <h1>Social Layer - Remaining Tasks</h1>
+        <p>Implemented: <code class="inline">social</code> app, <code class="inline">PenName.bio/follow_privacy/message_privacy</code>, <code class="inline">Follow</code>/<code class="inline">FollowRequest</code> (per-pen, backoff via <code class="inline">settings.FOLLOW_BACKOFF_DAYS</code>), feeds <code class="inline">GET /</code> following + <code class="inline">GET /blog/</code> Discover, profiles <code class="inline">/<pen>/</code>, follow buttons + inbox via <code class="inline">_pen_link.html</code>/<code class="inline">_follow_button.html</code>, <code class="inline">postgres</code> (pure <code class="inline">psycopg[binary] + django.contrib.postgres</code>, <code class="inline">DATABASE_URL=postgresql://blogging:blogging@localhost:5432/blogging_platform</code>) + <code class="inline">docker-compose.yml</code> <code class="inline">postgres:16-alpine</code>, <code class="inline">social.Tag</code>/<code class="inline">PostTag</code> (<code class="inline">SlugField</code> + M2M), <code class="inline">TopicSubscription</code> + <code class="inline">tags/&lt;slug&gt;/subscribe</code> toggle + unified <code class="inline">mode=both|following|topics</code> feed, <code class="inline">PostForm</code> Alpine <code class="inline">tagChips</code> (<code class="inline">x-model</code>/<code class="inline">x-init</code> + <code class="inline">slugify</code> dedup), <code class="inline">TrendingTagsMixin</code>/<code class="inline">_trending_tags.html</code>/<code class="inline">tag_list</code>, <code class="inline">CollectionPage</code> + <code class="inline">BlogPosting</code> JSON-LD (<code class="inline">_ld_collection.html</code>/<code class="inline">_ld_blogposting.html</code>), <code class="inline">Block</code>/<code class="inline">Mute</code> (bidirectional block, muted scope everything, per-pen), <code class="inline">social/settings/</code> + <code class="inline">social/notifications/</code> + <code class="inline">blocks/</code>/<code class="inline">mutes/</code>. Below are remaining items.</p>
+        </header>
 
-<h2>1. Private messages</h2>
-<div class="card">
+        <h2>1. Private messages</h2>
+        <div class="card">
 <pre>Conversation(subject CharField(120, blank=True), topic CharField(blank=True), created_at, updated_at)
 ConversationParticipant(conversation FK, pen_name FK, last_read_at nullable, unique conversation+pen_name)
 Message(conversation FK CASCADE, sender FK PenName CASCADE, parent FK Message SET_NULL null,
         body TextField (ProseEditor, no Image, nh3 sanitized), created_at db_index)</pre>
-  <p>Inbox is per <code>PenName</code>. Reply chains via <code>parent</code>. Creation checks <code>recipient.message_privacy</code> and <code>Block</code>. No live chat (polling only). Messages are encrypted per-conversation with a <code>Fernet</code> key derived via the vault (<code>users/fields.py:8</code>). A report copies the full thread in plaintext for moderation.</p>
+          <p>Inbox is per <code>PenName</code>. Reply chains via <code>parent</code>. Creation checks <code>recipient.message_privacy</code> and <code>Block</code>. No live chat (polling only). Messages are encrypted per-conversation with a <code>Fernet</code> key derived via the vault (<code>users/fields.py:8</code>). A report copies the full thread in plaintext for moderation.</p>
 
-  <h3>Report</h3>
+          <h3>Report</h3>
 <pre>Report(reporter FK PenName, conversation FK, reason TextField, created_at)</pre>
-  <p>On report, the full conversation thread is copied in plaintext to the moderation queue (<code>users/models.py:65</code> <code>SecurityLog</code> / <code>TODO.md:12</code>).</p>
-</div>
+          <p>On report, the full conversation thread is copied in plaintext to the moderation queue (<code>users/models.py:65</code> <code>SecurityLog</code> / <code>TODO.md:12</code>).</p>
+        </div>
 
-<h2>2. URLs - Remaining</h2>
-<div class="card">
+        <h2>2. URLs - Remaining</h2>
+        <div class="card">
 <pre>social/urls.py
   # done: pen/&lt;str:pen_slug&gt;/block/, unblock/, mute/, unmute/, settings/, notifications/, blocks/, mutes/
   inbox/
   inbox/&lt;uuid:conv_id&gt;/
   inbox/&lt;uuid:conv_id&gt;/reply/
   report/&lt;uuid:conv_id&gt;/</pre>
-  <p><code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> - reserved URL segments (done at <code class="inline">users/forms.py:14</code>).</p>
-</div>
+          <p><code>PenNameForm</code> rejects nicknames <code>blog, editor, tags, social, users, accounts, inbox, discover, admin</code> - reserved URL segments (done at <code class="inline">users/forms.py:14</code>).</p>
+        </div>
 
-<h2>3. Safe redirect (deferred)</h2>
-<div class="card">
-  <p>Many routes use <code class="inline">redirect(request.POST.get("next") or fallback)</code> (<code class="inline">social/views.py:_follow_button_response</code>, <code class="inline">_block_button_response</code>, <code class="inline">_mute_button_response</code>, <code class="inline">_tag_button_response</code>, <code class="inline">unfollow_pen</code>). Add safe check via <code class="inline">django.utils.http.url_has_allowed_host_and_scheme</code> before redirecting to <code class="inline">next</code>. Keep hidden <code class="inline">&lt;input name="next" value="{{ request.path }}"&gt;</code> in HTML as now, but validate server side to prevent open redirect. Apply to all routes using the pattern at once.</p>
-</div>
+        <h2>3. Safe redirect (deferred)</h2>
+        <div class="card">
+          <p>Many routes use <code class="inline">redirect(request.POST.get("next") or fallback)</code> (<code class="inline">social/views.py:_follow_button_response</code>, <code class="inline">_block_button_response</code>, <code class="inline">_mute_button_response</code>, <code class="inline">_tag_button_response</code>, <code class="inline">unfollow_pen</code>). Add safe check via <code class="inline">django.utils.http.url_has_allowed_host_and_scheme</code> before redirecting to <code class="inline">next</code>. Keep hidden <code class="inline">&lt;input name="next" value="{{ request.path }}"&gt;</code> in HTML as now, but validate server side to prevent open redirect. Apply to all routes using the pattern at once.</p>
+        </div>
 
-<h2>4. HTMX helper (deferred)</h2>
-<div class="card">
+        <h2>4. HTMX helper (deferred)</h2>
+        <div class="card">
 <pre>def _block_button_response(request, target_pen, is_blocked, fallback="/"):
     if request.htmx:
         return render(request, "social/_block_button.html", {"pen": target_pen, "is_blocked": is_blocked})
     return redirect(request.POST.get("next") or fallback)</pre>
-  <p>Deduplicate <code class="inline">_follow_button_response</code>, <code class="inline">_block_button_response</code>, <code class="inline">_mute_button_response</code>, <code class="inline">_tag_button_response</code> into single <code class="inline">render_htmx_or_redirect(request, template, context, fallback)</code> helper. Handles <code class="inline">request.htmx</code> branch and safe <code class="inline">next</code> fallback. Apply to all social button responses.</p>
-</div>
+          <p>Deduplicate <code class="inline">_follow_button_response</code>, <code class="inline">_block_button_response</code>, <code class="inline">_mute_button_response</code>, <code class="inline">_tag_button_response</code> into single <code class="inline">render_htmx_or_redirect(request, template, context, fallback)</code> helper. Handles <code class="inline">request.htmx</code> branch and safe <code class="inline">next</code> fallback. Apply to all social button responses.</p>
+        </div>
 
 
 
-</div>
-</body>
-</html>
+      </div>
+    </body>
+  </html>

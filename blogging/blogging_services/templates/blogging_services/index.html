@@ -1,37 +1,37 @@
 {% extends "blogging_services/_base.html" %}
 {% block title %}Home - Community Feed{% endblock %}
 {% block content %}
-<h1>Welcome to Bloggin-Platform</h1>
-<p>Community feed - posts from pens you follow or tags you subscribe. <a href="{% url 'discover' %}">Discover all public posts →</a></p>
-<p>
-  <small>
-    Feed mode:
-    <a href="?mode=both">Both</a>{% if mode == 'both' %} (active){% endif %} |
-    <a href="?mode=following">Following</a>{% if mode == 'following' %} (active){% endif %} |
-    <a href="?mode=topics">Topics</a>{% if mode == 'topics' %} (active){% endif %}
-  </small>
-</p>
-{% include "blogging_services/_trending_tags.html" %}
-<section>
-  <h2>Community Feed</h2>
-  {% for post in posts %}
-  <div>
-    <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-    <div>
-      <small>
-        by {% include "blogging_services/_pen_link.html" with pen=post.pen_name %}
-        <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
-      </small>
-      {% if post.tags.all %}
-        <ul aria-label="Tags">
-          {% for tag in post.tags.all %}<li><a href="{% url 'tag_feed' tag.name %}">{{ tag.name }}</a></li>{% endfor %}
-        </ul>
-      {% endif %}
-    </div>
-    <p>{{ post.description }}</p>
-  </div>
-  {% empty %}
-  <p><em>No posts yet. Follow pens or subscribe to tags to populate your feed - try <a href="{% url 'discover' %}">Discover</a>.</em></p>
-  {% endfor %}
-</section>
+  <h1>Welcome to Bloggin-Platform</h1>
+  <p>Community feed - posts from pens you follow or tags you subscribe. <a href="{% url 'discover' %}">Discover all public posts →</a></p>
+  <p>
+    <small>
+      Feed mode:
+      <a href="?mode=both">Both</a>{% if mode == 'both' %} (active){% endif %} |
+      <a href="?mode=following">Following</a>{% if mode == 'following' %} (active){% endif %} |
+      <a href="?mode=topics">Topics</a>{% if mode == 'topics' %} (active){% endif %}
+    </small>
+  </p>
+  {% include "blogging_services/_trending_tags.html" %}
+  <section>
+    <h2>Community Feed</h2>
+    {% for post in posts %}
+      <div>
+        <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+        <div>
+          <small>
+            by {% include "blogging_services/_pen_link.html" with pen=post.pen_name %}
+            <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
+          </small>
+          {% if post.tags.all %}
+            <ul aria-label="Tags">
+              {% for tag in post.tags.all %}<li><a href="{% url 'tag_feed' tag.name %}">{{ tag.name }}</a></li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+        <p>{{ post.description }}</p>
+      </div>
+    {% empty %}
+      <p><em>No posts yet. Follow pens or subscribe to tags to populate your feed - try <a href="{% url 'discover' %}">Discover</a>.</em></p>
+    {% endfor %}
+  </section>
 {% endblock %}

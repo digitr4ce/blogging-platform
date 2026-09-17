@@ -1,15 +1,15 @@
 <div id="tag-subscribe-{{ tag.name }}">
-{% if is_subscribed %}
-<form method="post" action="{% url 'social:tag_unsubscribe' tag.name %}" hx-post="{% url 'social:tag_unsubscribe' tag.name %}" hx-target="#tag-subscribe-{{ tag.name }}" hx-swap="outerHTML">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.path }}">
-  <button type="submit">Subscribed</button>
-</form>
-{% else %}
-<form method="post" action="{% url 'social:tag_subscribe' tag.name %}" hx-post="{% url 'social:tag_subscribe' tag.name %}" hx-target="#tag-subscribe-{{ tag.name }}" hx-swap="outerHTML">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ request.path }}">
-  <button type="submit">Subscribe to {{ tag.name }}</button>
-</form>
-{% endif %}
+  {% if is_subscribed %}
+    <form method="post" action="{% url 'social:tag_unsubscribe' tag.name %}" hx-post="{% url 'social:tag_unsubscribe' tag.name %}" hx-target="#tag-subscribe-{{ tag.name }}" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit">Subscribed</button>
+    </form>
+  {% else %}
+    <form method="post" action="{% url 'social:tag_subscribe' tag.name %}" hx-post="{% url 'social:tag_subscribe' tag.name %}" hx-target="#tag-subscribe-{{ tag.name }}" hx-swap="outerHTML">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit">Subscribe to {{ tag.name }}</button>
+    </form>
+  {% endif %}
 </div>

@@ -1,11 +1,11 @@
 {% if trending_tags %}
-<section>
-  <h3>Trending Tags</h3>
-  <ul>
-    {% for trending_tag in trending_tags %}
-    <li><a href="{% url 'tag_feed' trending_tag.name %}">{{ trending_tag.name }}</a> ({{ trending_tag.post_count }})</li>
-    {% endfor %}
-  </ul>
-  <p><a href="{% url 'tag_list' %}">View all tags</a></p>
-</section>
+  <section>
+    <h3>Trending Tags</h3>
+    <ul>
+      {% for trending_tag in trending_tags %}
+        <li><a href="{% url 'tag_feed' trending_tag.name %}">{{ trending_tag.name }}</a> ({{ trending_tag.post_count }})</li>
+      {% endfor %}
+    </ul>
+    <p><a href="{% url 'tag_list' %}">View all tags</a></p>
+  </section>
 {% endif %}

@@ -1,34 +1,34 @@
 {% extends "blogging_services/_base.html" %}
 {% block title %}{{ object.display_nickname }} - Profile{% endblock %}
 {% block extra_head %}
-<link rel="canonical" href="{{ request.build_absolute_uri }}" />
+  <link rel="canonical" href="{{ request.build_absolute_uri }}" />
 {% endblock %}
 {% block content %}
-<h1>{{ object.display_nickname }}</h1>
-{% if object.bio %}
-<p>{{ object.bio }}</p>
-{% endif %}
-{% if user.is_authenticated and not is_self %}
-  {% if is_blocked %}
-    {% include "social/_block_button.html" with pen=object is_blocked=is_blocked %}
-  {% else %}
-    {% include "social/_follow_button.html" with pen=object is_following=is_following is_pending=is_pending %}
-    {% include "social/_block_button.html" with pen=object is_blocked=is_blocked %}
-    {% include "social/_mute_button.html" with pen=object is_muted=is_muted %}
+  <h1>{{ object.display_nickname }}</h1>
+  {% if object.bio %}
+    <p>{{ object.bio }}</p>
   {% endif %}
-{% endif %}
-<h2>Posts by {{ object.display_nickname }}</h2>
-{% for post in posts %}
-<div>
-  <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
-  <p>
-    <small>
-      <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
-    </small>
-  </p>
-  <p>{{ post.description }}</p>
-</div>
-{% empty %}
-<p>No posts yet.</p>
-{% endfor %}
+  {% if user.is_authenticated and not is_self %}
+    {% if is_blocked %}
+      {% include "social/_block_button.html" with pen=object is_blocked=is_blocked %}
+    {% else %}
+      {% include "social/_follow_button.html" with pen=object is_following=is_following is_pending=is_pending %}
+      {% include "social/_block_button.html" with pen=object is_blocked=is_blocked %}
+      {% include "social/_mute_button.html" with pen=object is_muted=is_muted %}
+    {% endif %}
+  {% endif %}
+  <h2>Posts by {{ object.display_nickname }}</h2>
+  {% for post in posts %}
+    <div>
+      <h3><a href="{{ post.get_absolute_url }}">{{ post.title }}</a></h3>
+      <p>
+        <small>
+          <time datetime="{{ post.published_at|date:'c' }}">{{ post.published_at|date:"M j, Y" }}</time>
+        </small>
+      </p>
+      <p>{{ post.description }}</p>
+    </div>
+  {% empty %}
+    <p>No posts yet.</p>
+  {% endfor %}
 {% endblock %}

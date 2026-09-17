@@ -1,13 +1,13 @@
 {% extends "blogging_services/_base.html" %}
 {% block extra_head %}
-{% if is_public_feed %}
-{% include "blogging_services/_ld_collection.html" with ld_name="Public Posts" ld_description="Latest public posts from the community" ld_posts=object_list %}
-{% else %}
-<meta name="robots" content="noindex, nofollow" />
-{% endif %}
+    {% if is_public_feed %}
+        {% include "blogging_services/_ld_collection.html" with ld_name="Public Posts" ld_description="Latest public posts from the community" ld_posts=object_list %}
+    {% else %}
+        <meta name="robots" content="noindex, nofollow" />
+    {% endif %}
 {% endblock %}
 {% block content %}
-<h1>Blog List</h1>
-{% include "blogging_services/_trending_tags.html" %}
-{% include "blogging_services/_post_list.html" with posts=object_list empty_message="No posts yet." %}
+    <h1>Blog List</h1>
+    {% include "blogging_services/_trending_tags.html" %}
+    {% include "blogging_services/_post_list.html" with posts=object_list empty_message="No posts yet." %}
 {% endblock %}
