@@ -1,10 +1,11 @@
 from datetime import timedelta
 
+from blogging_platform.utils import safe_redirect
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
 from .forms import PenNameForm, UserRegisterForm
@@ -18,7 +19,7 @@ def register(request):
         if form.is_valid():
             user = form.save()
             login(request, user)
-            return redirect(next_url or "discover")
+            return safe_redirect(request, "discover")
     else:
         form = UserRegisterForm()
     return render(
@@ -38,7 +39,7 @@ def select_pen_name(request):
         )
         profile.selected_pen_name_id = str(pen_name.pk)
         profile.save()
-    return redirect(request.POST.get("next") or "index")
+    return safe_redirect(request, "index")
 
 
 @login_required
@@ -67,7 +68,7 @@ def create_pen_name(request):
                 if not profile.selected_pen_name_id:
                     profile.selected_pen_name_id = str(pen_name.pk)
                 profile.save()
-            return redirect("discover")
+            return safe_redirect(request, "discover")
     else:
         form = PenNameForm()
     return render(request, "users/pen_name_form.html", {"form": form})
@@ -86,7 +87,7 @@ def deactivate_pen_name(request, pk):
             status=PenName.Status.PENDING_DELETION,
             deletion_scheduled_at=timezone.now() + timedelta(days=30),
         )
-    return redirect(request.POST.get("next") or "discover")
+    return safe_redirect(request, "discover")
 
 
 @login_required
@@ -98,4 +99,4 @@ def recover_pen_name(request, pk):
     pen_name.status = PenName.Status.ACTIVE
     pen_name.deletion_scheduled_at = None
     pen_name.save()
-    return redirect(request.POST.get("next") or "discover")
+    return safe_redirect(request, "discover")
