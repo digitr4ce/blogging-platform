@@ -145,6 +145,15 @@ def muted_ids_for_pen_name(actor_pen_name):
     )
 
 
+class FollowRequestQuerySet(models.QuerySet):
+    def pending_for(self, pen_name):
+        return self.filter(
+            target=pen_name,
+            status=self.model.Status.PENDING,
+            expires_at__gt=timezone.now(),
+        )
+
+
 class FollowRequest(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending"
@@ -172,6 +181,8 @@ class FollowRequest(models.Model):
     expires_at = models.DateTimeField(db_index=True)
     declined_at = models.DateTimeField(null=True, blank=True)
     attempt_count = models.PositiveSmallIntegerField(default=1)
+
+    objects = FollowRequestQuerySet.as_manager()
 
     class Meta:
         constraints: ClassVar[list] = [

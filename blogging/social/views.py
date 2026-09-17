@@ -22,7 +22,7 @@ from .models import (
     TopicSubscription,
     has_block_between,
 )
-from .utils import SelectedPenNameMixin, is_disallowed, with_selected_pen_name
+from .utils import SelectedPenNameMixin, with_selected_pen_name
 
 
 @login_required
@@ -36,7 +36,11 @@ def follow_pen_name(request, actor_pen_name, pen_name_slug):
     if has_block_between(actor_pen_name, target):
         raise Http404("Not available")
 
-    if is_disallowed(actor_pen_name, target):
+    if FollowRequest.objects.filter(
+        requester=actor_pen_name,
+        target=target,
+        status=FollowRequest.Status.DISALLOWED,
+    ).exists():
         raise PermissionDenied("Follow requests disallowed")
 
     if actor_pen_name.pk == target.pk:
@@ -303,11 +307,9 @@ class FollowRequestListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
     context_object_name = "requests"
 
     def get_queryset(self):
-        return FollowRequest.objects.filter(
-            target=self.actor_pen_name,
-            status=FollowRequest.Status.PENDING,
-            expires_at__gt=timezone.now(),
-        ).select_related("requester")
+        return FollowRequest.objects.pending_for(self.selected_pen_name).select_related(
+            "requester"
+        )
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -320,7 +322,7 @@ class BlockListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
     context_object_name = "blocks"
 
     def get_queryset(self):
-        return Block.objects.filter(blocker=self.actor_pen_name).select_related(
+        return Block.objects.filter(blocker=self.selected_pen_name).select_related(
             "blocked"
         )
 
@@ -335,7 +337,7 @@ class MuteListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
     context_object_name = "mutes"
 
     def get_queryset(self):
-        return Mute.objects.filter(muter=self.actor_pen_name).select_related("muted")
+        return Mute.objects.filter(muter=self.selected_pen_name).select_related("muted")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -346,11 +348,7 @@ class MuteListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
 @login_required
 @with_selected_pen_name
 def settings_view(request, pen_name):
-    pending_count = FollowRequest.objects.filter(
-        target=pen_name,
-        status=FollowRequest.Status.PENDING,
-        expires_at__gt=timezone.now(),
-    ).count()
+    pending_count = FollowRequest.objects.pending_for(pen_name).count()
     blocks = Block.objects.filter(blocker=pen_name).select_related("blocked")
     mutes = Mute.objects.filter(muter=pen_name).select_related("muted")
     return render(
@@ -373,11 +371,7 @@ class NotificationsView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         return (
-            FollowRequest.objects.filter(
-                target=self.actor_pen_name,
-                status=FollowRequest.Status.PENDING,
-                expires_at__gt=timezone.now(),
-            )
+            FollowRequest.objects.pending_for(self.selected_pen_name)
             .select_related("requester")
             .order_by("-created_at")
         )

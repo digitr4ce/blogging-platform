@@ -1,3 +1,4 @@
+from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.encoding import iri_to_uri
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -28,3 +29,10 @@ def get_active_pen_name(user):
     return PenName.objects.filter(
         pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
     ).first()
+
+
+def get_active_pen_name_or_404(user):
+    pen_name = get_active_pen_name(user)
+    if not pen_name:
+        raise Http404("No pen_name selected")
+    return pen_name

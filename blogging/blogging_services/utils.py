@@ -1,6 +1,8 @@
-from blogging_platform.utils import get_active_pen_name
+from blogging_platform.utils import (
+    get_active_pen_name,
+    get_active_pen_name_or_404,
+)
 from django.db.models import Count
-from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from social.models import (
     ExcludeMode,
@@ -31,10 +33,8 @@ def exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode=None):
 
 
 def get_follow_context(user, target_pen_name):
-    profile = get_object_or_404(UserProfile, user=user)
-    selected = get_object_or_404(
-        PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
-    )
+    selected = get_active_pen_name_or_404(user)
+    profile = UserProfile.objects.get(user=user)
     if (
         str(target_pen_name.pk) in (profile.pen_name_ids or [])
         or selected.pk == target_pen_name.pk

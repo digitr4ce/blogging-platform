@@ -1,4 +1,8 @@
-from blogging_platform.utils import get_active_pen_name, safe_redirect
+from blogging_platform.utils import (
+    get_active_pen_name,
+    get_active_pen_name_or_404,
+    safe_redirect,
+)
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.http import Http404
@@ -10,15 +14,9 @@ from social.models import (
     FollowRequest,
     Tag,
     TopicSubscription,
-)
-from social.models import (
-    blocked_ids_for_pen_name as _blocked_ids_for_pen,
-)
-from social.models import (
-    has_block_between as _has_block_between,
-)
-from social.models import (
-    muted_ids_for_pen_name as _muted_ids_for_pen,
+    blocked_ids_for_pen_name,
+    has_block_between,
+    muted_ids_for_pen_name,
 )
 from users.models import PenName, UserProfile
 
@@ -34,10 +32,7 @@ from .utils import (
 
 @login_required
 def index(request):
-    profile = get_object_or_404(UserProfile, user=request.user)
-    selected_pen_name = get_object_or_404(
-        PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
-    )
+    selected_pen_name = get_active_pen_name_or_404(request.user)
     following_ids = list(
         Follow.objects.filter(follower=selected_pen_name).values_list(
             "following_id", flat=True
@@ -91,10 +86,7 @@ def index(request):
 
 @login_required
 def create_post(request):
-    profile = UserProfile.objects.get(user=request.user)
-    selected_pen_name = get_object_or_404(
-        PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
-    )
+    selected_pen_name = get_active_pen_name_or_404(request.user)
     if request.method == "POST":
         form = PostForm(request.POST)
         if form.is_valid():
@@ -131,10 +123,7 @@ class TagFeedView(TrendingTagsMixin, ListView):
         context["is_subscribed"] = False
         if not self.request.user.is_authenticated:
             return context
-        profile = get_object_or_404(UserProfile, user=self.request.user)
-        selected_pen_name = get_object_or_404(
-            PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
-        )
+        selected_pen_name = get_active_pen_name_or_404(self.request.user)
         context["selected_pen_name"] = selected_pen_name
         context["is_subscribed"] = TopicSubscription.objects.filter(
             pen_name=selected_pen_name, tag=self.tag
@@ -154,10 +143,7 @@ class TagListView(TrendingTagsMixin, ListView):
         context["subscribed_tag_ids"] = set()
         if not self.request.user.is_authenticated:
             return context
-        profile = get_object_or_404(UserProfile, user=self.request.user)
-        selected_pen_name = get_object_or_404(
-            PenName, pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
-        )
+        selected_pen_name = get_active_pen_name_or_404(self.request.user)
         context["subscribed_tag_ids"] = set(
             TopicSubscription.objects.filter(pen_name=selected_pen_name).values_list(
                 "tag_id", flat=True
@@ -177,9 +163,7 @@ class PostListView(TrendingTagsMixin, ListView):
         context["is_public_feed"] = not self.request.user.is_authenticated
         if self.request.user.is_authenticated:
             profile = UserProfile.objects.get(user=self.request.user)
-            selected_pen_name = PenName.objects.get(
-                pk=profile.selected_pen_name_id, status=PenName.Status.ACTIVE
-            )
+            selected_pen_name = get_active_pen_name_or_404(self.request.user)
             following_ids = set(
                 Follow.objects.filter(follower=selected_pen_name).values_list(
                     "following_id", flat=True
@@ -200,8 +184,8 @@ class PostListView(TrendingTagsMixin, ListView):
                     pen_name=selected_pen_name
                 ).values_list("tag_id", flat=True)
             )
-            context["blocked_ids"] = _blocked_ids_for_pen(selected_pen_name)
-            context["muted_ids"] = _muted_ids_for_pen(selected_pen_name)
+            context["blocked_ids"] = blocked_ids_for_pen_name(selected_pen_name)
+            context["muted_ids"] = muted_ids_for_pen_name(selected_pen_name)
         return context
 
 
@@ -235,7 +219,7 @@ class PostDetailView(DetailView):
         if is_private or is_logged_in_only or is_not_published:
             raise Http404()
         actor_pen_name = get_active_pen_name(self.request.user)
-        if actor_pen_name and _has_block_between(actor_pen_name, post_obj.pen_name):
+        if actor_pen_name and has_block_between(actor_pen_name, post_obj.pen_name):
             raise Http404("Not available")
         return post_obj
 
@@ -259,7 +243,7 @@ class PenNameProfileView(DetailView):
             status=PenName.Status.ACTIVE,
         )
         actor_pen_name = get_active_pen_name(self.request.user)
-        if actor_pen_name and _has_block_between(actor_pen_name, target_pen_name):
+        if actor_pen_name and has_block_between(actor_pen_name, target_pen_name):
             raise Http404("Not available")
         return target_pen_name
 
