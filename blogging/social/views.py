@@ -1,11 +1,13 @@
 from datetime import timedelta
 
-from blogging_platform.utils import render_htmx_or_redirect
+from blogging_platform.utils import render_htmx_or_redirect, safe_redirect
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Count, F, OuterRef, Prefetch, Q, Subquery
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -13,13 +15,23 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 from users.models import PenName, UserProfile
 
+from .forms import (
+    ConversationStartForm,
+    MessageForm,
+    PenNamePrivacyForm,
+    PenNameProfileForm,
+)
 from .models import (
     Block,
+    Conversation,
+    ConversationParticipant,
     Follow,
     FollowRequest,
+    Message,
     Mute,
     Tag,
     TopicSubscription,
+    can_message,
     has_block_between,
 )
 from .utils import SelectedPenNameMixin, with_selected_pen_name
@@ -48,7 +60,8 @@ def follow_pen_name(request, actor_pen_name, pen_name_slug):
 
     profile = UserProfile.objects.get(user=request.user)
     if str(target.pk) in (profile.pen_name_ids or []):
-        raise PermissionDenied("Cannot follow own pen_name")
+        # "Not available" to preserve pseudonymous decoupling.
+        raise Http404("Not available")
 
     if Follow.objects.filter(follower=actor_pen_name, following=target).exists():
         return render_htmx_or_redirect(
@@ -222,7 +235,8 @@ def block_pen_name(request, actor_pen_name, pen_name_slug):
         raise PermissionDenied("Cannot block self")
     profile = UserProfile.objects.get(user=request.user)
     if str(target.pk) in (profile.pen_name_ids or []):
-        raise PermissionDenied("Cannot block own pen_name")
+        # "Not available" to preserve pseudonymous decoupling.
+        raise Http404("Not available")
     if has_block_between(actor_pen_name, target):
         return render_htmx_or_redirect(
             request,
@@ -274,7 +288,8 @@ def mute_pen_name(request, actor_pen_name, pen_name_slug):
         raise PermissionDenied("Cannot mute self")
     profile = UserProfile.objects.get(user=request.user)
     if str(target.pk) in (profile.pen_name_ids or []):
-        raise PermissionDenied("Cannot mute own pen_name")
+        # "Not available" to preserve pseudonymous decoupling.
+        raise Http404("Not available")
     if has_block_between(actor_pen_name, target):
         raise Http404("Not available")
     Mute.objects.get_or_create(muter=actor_pen_name, muted=target)
@@ -348,20 +363,77 @@ class MuteListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
 @login_required
 @with_selected_pen_name
 def settings_view(request, pen_name):
-    pending_count = FollowRequest.objects.pending_for(pen_name).count()
-    blocks = Block.objects.filter(blocker=pen_name).select_related("blocked")
-    mutes = Mute.objects.filter(muter=pen_name).select_related("muted")
+    if request.method != "POST":
+        form = PenNamePrivacyForm(instance=pen_name)
+        return render(
+            request,
+            "social/settings.html",
+            {"pen_name": pen_name, "form": form},
+        )
+
+    form = PenNamePrivacyForm(request.POST, instance=pen_name)
+    if not form.is_valid():
+        return render(
+            request,
+            "social/settings.html",
+            {"pen_name": pen_name, "form": form},
+        )
+
+    previous_follow_privacy = pen_name.follow_privacy
+    new_follow_privacy = form.cleaned_data["follow_privacy"]
+    form.save()
+    if (
+        previous_follow_privacy == PenName.FollowPrivacy.PRIVATE
+        and new_follow_privacy == PenName.FollowPrivacy.PUBLIC
+    ):
+        pending_follow_requests_queryset = FollowRequest.objects.filter(
+            target=pen_name, status=FollowRequest.Status.PENDING
+        ).select_related("requester")
+        pending_follow_requests_list = list(pending_follow_requests_queryset)
+        if pending_follow_requests_list:
+            with transaction.atomic():
+                follows_to_create = []
+                for follow_request in pending_follow_requests_list:
+                    follows_to_create.append(
+                        Follow(
+                            follower=follow_request.requester,
+                            following=pen_name,
+                        )
+                    )
+                Follow.objects.bulk_create(follows_to_create, ignore_conflicts=True)
+                follow_request_ids = []
+                for follow_request in pending_follow_requests_list:
+                    follow_request_ids.append(follow_request.pk)
+                FollowRequest.objects.filter(pk__in=follow_request_ids).update(
+                    status=FollowRequest.Status.ACCEPTED
+                )
+
     return render(
         request,
         "social/settings.html",
-        {
-            "pen_name": pen_name,
-            "pending_count": pending_count,
-            "block_count": blocks.count(),
-            "mute_count": mutes.count(),
-            "blocks": blocks,
-            "mutes": mutes,
-        },
+        {"pen_name": pen_name, "form": form, "saved": True},
+    )
+
+
+@login_required
+@with_selected_pen_name
+def profile_settings_view(request, pen_name):
+    if request.method == "POST":
+        form = PenNameProfileForm(request.POST, instance=pen_name)
+        if form.is_valid():
+            form.save()
+            return render(
+                request,
+                "social/profile_settings.html",
+                {"pen_name": pen_name, "form": form, "saved": True},
+            )
+    else:
+        form = PenNameProfileForm(instance=pen_name)
+
+    return render(
+        request,
+        "social/profile_settings.html",
+        {"pen_name": pen_name, "form": form},
     )
 
 
@@ -380,7 +452,235 @@ class NotificationsView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
         context = super().get_context_data(**kwargs)
         context["pen_name"] = self.selected_pen_name
         context["pending_count"] = context["requests"].count()
+
+        conversation_ids = list(
+            ConversationParticipant.objects.filter(
+                pen_name=self.selected_pen_name
+            ).values_list("conversation_id", flat=True)
+        )
+        if conversation_ids:
+            unread_messages_queryset = (
+                Message.objects.filter(conversation_id__in=conversation_ids)
+                .exclude(sender=self.selected_pen_name)
+                .filter(
+                    Q(
+                        conversation__participants__pen_name=self.selected_pen_name,
+                        conversation__participants__last_read_at__isnull=True,
+                    )
+                    | Q(
+                        conversation__participants__pen_name=self.selected_pen_name,
+                        conversation__participants__last_read_at__lt=F("created_at"),
+                    )
+                )
+                .select_related("sender", "conversation")
+                .order_by("-created_at")
+                .distinct()
+            )
+        else:
+            unread_messages_queryset = Message.objects.none()
+
+        paginator = Paginator(unread_messages_queryset, 10)
+        message_page_number = self.request.GET.get("message_page")
+        message_page_obj = paginator.get_page(message_page_number)
+        context["message_notifications"] = message_page_obj.object_list
+        context["message_count"] = paginator.count
+        context["message_page_obj"] = message_page_obj
         return context
+
+
+@login_required
+@with_selected_pen_name
+def inbox_list(request, actor_pen_name):
+    last_read_subquery = ConversationParticipant.objects.filter(
+        conversation=OuterRef("pk"), pen_name=actor_pen_name
+    ).values("last_read_at")[:1]
+
+    conversations = (
+        Conversation.objects.filter(participants__pen_name=actor_pen_name)
+        .annotate(user_last_read_at=Subquery(last_read_subquery))
+        .annotate(
+            unread_count=Count(
+                "messages",
+                filter=~Q(messages__sender=actor_pen_name)
+                & (
+                    Q(user_last_read_at__isnull=True)
+                    | Q(messages__created_at__gt=F("user_last_read_at"))
+                ),
+                distinct=True,
+            )
+        )
+        .order_by("-updated_at")
+        .prefetch_related(
+            "participants__pen_name",
+            Prefetch(
+                "messages",
+                queryset=Message.objects.select_related("sender").order_by(
+                    "-created_at"
+                ),
+                to_attr="prefetched_last_messages",
+            ),
+        )
+    )
+
+    conversation_data = []
+    for conversation in conversations:
+        other_pen_names = []
+        for participant in conversation.participants.all():
+            if participant.pen_name_id != actor_pen_name.pk:
+                other_pen_names.append(participant.pen_name)
+
+        if conversation.prefetched_last_messages:
+            last_message = conversation.prefetched_last_messages[0]
+        else:
+            last_message = None
+
+        conversation_data.append(
+            {
+                "conversation": conversation,
+                "others": other_pen_names,
+                "unread": conversation.unread_count,
+                "last_message": last_message,
+            }
+        )
+
+    return render(
+        request,
+        "social/inbox_list.html",
+        {"pen_name": actor_pen_name, "conversations": conversation_data},
+    )
+
+
+def _get_conversation_or_404(conv_id, actor_pen_name):
+    try:
+        return Conversation.objects.get(
+            pk=conv_id, participants__pen_name=actor_pen_name
+        )
+    except Conversation.DoesNotExist:
+        if Conversation.objects.filter(pk=conv_id).exists():
+            raise PermissionDenied("Not a participant")
+        raise Http404("Conversation not found")
+
+
+def _get_conversation_detail_data(conversation, actor_pen_name):
+    messages = conversation.messages.select_related("sender", "parent").order_by(
+        "created_at"
+    )
+    participants = conversation.participants.select_related("pen_name")
+    other_pen_names = []
+    for participant in participants:
+        if participant.pen_name_id != actor_pen_name.pk:
+            other_pen_names.append(participant.pen_name)
+    return messages, participants, other_pen_names
+
+
+@login_required
+@with_selected_pen_name
+def inbox_detail(request, actor_pen_name, conv_id):
+    conv = _get_conversation_or_404(conv_id, actor_pen_name)
+    ConversationParticipant.objects.filter(
+        conversation=conv, pen_name=actor_pen_name
+    ).update(last_read_at=timezone.now())
+    form = MessageForm()
+    messages, participants, other_pen_names = _get_conversation_detail_data(
+        conv, actor_pen_name
+    )
+    return render(
+        request,
+        "social/inbox_detail.html",
+        {
+            "pen_name": actor_pen_name,
+            "conversation": conv,
+            "messages": messages,
+            "participants": participants,
+            "others": other_pen_names,
+            "form": form,
+        },
+    )
+
+
+@login_required
+@require_POST
+@with_selected_pen_name
+def reply_message(request, actor_pen_name, conv_id):
+    conv = _get_conversation_or_404(conv_id, actor_pen_name)
+    form = MessageForm(request.POST)
+    if not form.is_valid():
+        messages, participants, other_pen_names = _get_conversation_detail_data(
+            conv, actor_pen_name
+        )
+        return render(
+            request,
+            "social/inbox_detail.html",
+            {
+                "pen_name": actor_pen_name,
+                "conversation": conv,
+                "messages": messages,
+                "participants": participants,
+                "others": other_pen_names,
+                "form": form,
+            },
+        )
+    participants = conv.participants.select_related("pen_name")
+    for part in participants:
+        other = part.pen_name
+        if other.pk == actor_pen_name.pk:
+            continue
+        if has_block_between(actor_pen_name, other):
+            raise Http404("Not available")
+    parent = None
+    parent_id = form.cleaned_data.get("parent")
+    if parent_id:
+        parent = get_object_or_404(Message, pk=parent_id, conversation=conv)
+    body = form.cleaned_data["body"]
+    Message.objects.create(
+        conversation=conv, sender=actor_pen_name, parent=parent, body=body
+    )
+    conv.save(update_fields=["updated_at"])
+    ConversationParticipant.objects.filter(
+        conversation=conv, pen_name=actor_pen_name
+    ).update(last_read_at=timezone.now())
+    return safe_redirect(request, fallback=f"/social/inbox/{conv.pk}/")
+
+
+@login_required
+@with_selected_pen_name
+def start_conversation(request, actor_pen_name, pen_name_slug):
+    recipient = get_object_or_404(
+        PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
+    )
+    if actor_pen_name.pk == recipient.pk:
+        raise PermissionDenied("Cannot message self")
+    profile = UserProfile.objects.get(user=request.user)
+    if str(recipient.pk) in (profile.pen_name_ids or []):
+        # "Not available" to preserve pseudonymous decoupling.
+        raise Http404("Not available")
+    if not can_message(actor_pen_name, recipient):
+        raise PermissionDenied("Cannot message this pen name")
+    if request.method == "POST":
+        form = ConversationStartForm(request.POST)
+        if form.is_valid():
+            subject = form.cleaned_data.get("subject", "")
+            body = form.cleaned_data["body"]
+            conv = Conversation.objects.create(subject=subject)
+            ConversationParticipant.objects.create(
+                conversation=conv, pen_name=actor_pen_name
+            )
+            ConversationParticipant.objects.create(
+                conversation=conv, pen_name=recipient
+            )
+            Message.objects.create(conversation=conv, sender=actor_pen_name, body=body)
+            conv.save(update_fields=["updated_at"])
+            ConversationParticipant.objects.filter(
+                conversation=conv, pen_name=actor_pen_name
+            ).update(last_read_at=timezone.now())
+            return safe_redirect(request, fallback=f"/social/inbox/{conv.pk}/")
+    else:
+        form = ConversationStartForm()
+    return render(
+        request,
+        "social/inbox_start.html",
+        {"pen_name": actor_pen_name, "recipient": recipient, "form": form},
+    )
 
 
 # Explicit subscribe/unsubscribe to prevent race conditions on fast double-clicks.

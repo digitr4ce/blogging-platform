@@ -1,31 +1,18 @@
 {% extends "blogging_services/_base.html" %}
 {% block title %}Settings - {{ pen_name.display_nickname }}{% endblock %}
 {% block content %}
-  <h1>Settings for {{ pen_name.display_nickname }}</h1>
-  <p><small>Settings for the pen name. Each pen name acts as its own user.</small></p>
+  <div class="settings-layout">
+    {% include "social/_settings_panel.html" %}
+    <main>
+      <h1>Privacy Settings for {{ pen_name.display_nickname }}</h1>
+      <p><small>Each pen name has its own privacy.</small></p>
 
-  <h2>Follow Requests{% if pending_count %} ({{ pending_count }} pending){% endif %}</h2>
-  <p><a href="{% url 'social:follow_requests' %}">Manage requests →</a> | <a href="{% url 'social:notifications' %}">Notifications{% if pending_count %} ({{ pending_count }} new){% endif %} →</a></p>
-
-  <h2>Blocked pen_names{% if block_count %} ({{ block_count }}){% endif %}</h2>
-  {% for block in blocks %}
-    <div id="settings-block-{{ block.blocked.nickname }}">
-      <p><strong>{{ block.blocked.display_nickname }}</strong> <span class="muted">({{ block.blocked.nickname }})</span> — blocked {{ block.created_at|date:"M j, Y" }}</p>
-      {% include "social/_block_button.html" with pen_name=block.blocked is_blocked=True %}
-    </div>
-  {% empty %}
-    <p class="muted">No blocked pen_names. <a href="{% url 'social:block_list' %}">Full list →</a></p>
-  {% endfor %}
-  {% if block_count %}<p><a href="{% url 'social:block_list' %}">Manage all blocked →</a></p>{% endif %}
-
-  <h2>Muted pen_names{% if mute_count %} ({{ mute_count }}){% endif %}</h2>
-  {% for mute in mutes %}
-    <div id="settings-mute-{{ mute.muted.nickname }}">
-      <p><strong>{{ mute.muted.display_nickname }}</strong> <span class="muted">({{ mute.muted.nickname }})</span> — muted {{ mute.created_at|date:"M j, Y" }}</p>
-      {% include "social/_mute_button.html" with pen_name=mute.muted is_muted=True %}
-    </div>
-  {% empty %}
-    <p class="muted">No muted pen_names. <a href="{% url 'social:mute_list' %}">Full list →</a></p>
-  {% endfor %}
-  {% if mute_count %}<p><a href="{% url 'social:mute_list' %}">Manage all muted →</a></p>{% endif %}
+      <h2>Privacy</h2>
+      {% if saved %}<p><strong>Saved.</strong></p>{% endif %}
+      <form method="post">{% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save privacy</button>
+      </form>
+    </main>
+  </div>
 {% endblock %}

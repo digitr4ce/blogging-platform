@@ -1,3 +1,5 @@
+import nh3
+from django import forms
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils.encoding import iri_to_uri
@@ -36,3 +38,10 @@ def get_active_pen_name_or_404(user):
     if not pen_name:
         raise Http404("No pen_name selected")
     return pen_name
+
+
+def sanitize_and_validate(body: str, *, sanitizer=None) -> str:
+    cleaned = (sanitizer or nh3.clean)(body).strip()
+    if not cleaned:
+        raise forms.ValidationError("This field cannot be empty.")
+    return cleaned

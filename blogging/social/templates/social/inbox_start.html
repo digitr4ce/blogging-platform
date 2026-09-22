@@ -1,0 +1,10 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}New message to {{ recipient.display_nickname }}{% endblock %}
+{% block content %}
+  <h1>New message to {{ recipient.display_nickname }}</h1>
+  <form method="post">{% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Send</button>
+  </form>
+  <p><a href="{{ recipient.get_absolute_url }}">Back to profile</a></p>
+{% endblock %}

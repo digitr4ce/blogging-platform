@@ -1,8 +1,11 @@
+from typing import ClassVar
+
+from blogging_platform.utils import sanitize_and_validate
 from django import forms
 from django.utils.text import slugify
+from social.models import Tag
 
 from .models import Post
-from social.models import PostTag, Tag
 
 
 class PostForm(forms.ModelForm):
@@ -23,7 +26,7 @@ class PostForm(forms.ModelForm):
 
     class Meta:
         model = Post
-        fields = [
+        fields: ClassVar[list[str]] = [
             "title",
             "slug",
             "description",
@@ -31,14 +34,14 @@ class PostForm(forms.ModelForm):
             "visibility",
             "published_at",
         ]
-        widgets = {
+        widgets: ClassVar[dict] = {
             "published_at": forms.DateTimeInput(attrs={"type": "datetime-local"}),
         }
 
     def clean_content(self):
         content = self.cleaned_data.get("content", "")
         field = Post._meta.get_field("content")
-        return field.sanitize(content)
+        return sanitize_and_validate(content, sanitizer=field.sanitize)
 
     def clean_tags(self):
         raw = self.cleaned_data.get("tags", "")

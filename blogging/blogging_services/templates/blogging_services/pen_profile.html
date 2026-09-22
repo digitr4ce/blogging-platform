@@ -15,6 +15,9 @@
       {% include "social/_follow_button.html" with pen_name=object is_following=is_following is_pending=is_pending %}
       {% include "social/_block_button.html" with pen_name=object is_blocked=is_blocked %}
       {% include "social/_mute_button.html" with pen_name=object is_muted=is_muted %}
+      {% if can_message %}
+        <a href="{% url 'social:inbox_start' object.nickname %}">Message</a>
+      {% endif %}
     {% endif %}
   {% endif %}
   <h2>Posts by {{ object.display_nickname }}</h2>

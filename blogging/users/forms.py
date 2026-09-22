@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.utils.text import slugify
@@ -9,7 +11,7 @@ class UserRegisterForm(UserCreationForm):
     # TODO: add pen_name field on registration
     class Meta:
         model = User
-        fields = ["username"]
+        fields: ClassVar[list[str]] = ["username"]
 
 
 RESERVED_NICKNAMES = {
@@ -28,7 +30,7 @@ RESERVED_NICKNAMES = {
 class PenNameForm(forms.ModelForm):
     class Meta:
         model = PenName
-        fields = ["nickname"]
+        fields: ClassVar[list[str]] = ["nickname", "follow_privacy", "message_privacy"]
 
     def clean_nickname(self):
         nickname = self.cleaned_data.get("nickname", "")

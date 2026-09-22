@@ -33,9 +33,10 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [x] **Followers and following system:** Subscribe to other users. Main view is their posts. Clicking _Discover_ has to be a decision taken by the user.
 * [x] **Block / Mute:** Bidirectional block + mute per pen, with cascade deletes and feed filtering.
 * [x] **Settings & Notifications:** Per-pen `social/settings/` and `social/notifications/` for follow requests, blocks, and mutes.
-* [ ] **Moderate your followers and following pages:** Single page to remove following and followers, including follow requests you send, and to quickly see everyone you follow or who follows you.
+* [~] **Moderate your followers and following pages:** Single page to remove following and followers, including follow requests you send, and to quickly see everyone you follow or who follows you.
 * ## Standard Discussion Layer
 
+* [x] **Private messages:** Encrypted per-conversation messages with inbox per pen_name, threading via parent, and privacy/block handling.
 * [ ] **Threaded Comments:** Standard nested comment section at the bottom of public posts.
 * [ ] **Comment Identity:** Authors choose which active pen name to post under or fall back to a system "Reader" handle.
 

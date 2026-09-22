@@ -44,5 +44,14 @@ urlpatterns = [
     path("blocks/", views.BlockListView.as_view(), name="block_list"),
     path("mutes/", views.MuteListView.as_view(), name="mute_list"),
     path("settings/", views.settings_view, name="settings"),
+    path("settings/profile/", views.profile_settings_view, name="profile_settings"),
     path("notifications/", views.NotificationsView.as_view(), name="notifications"),
+    path("inbox/", views.inbox_list, name="inbox_list"),
+    path("inbox/<uuid:conv_id>/", views.inbox_detail, name="inbox_detail"),
+    path("inbox/<uuid:conv_id>/reply/", views.reply_message, name="inbox_reply"),
+    path(
+        "inbox/start/<str:pen_name_slug>/",
+        views.start_conversation,
+        name="inbox_start",
+    ),
 ]

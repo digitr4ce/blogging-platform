@@ -2,10 +2,31 @@
 {% block title %}Notifications - {{ pen_name.display_nickname }}{% endblock %}
 {% block content %}
   <h1>Notifications for {{ pen_name.display_nickname }}</h1>
+  <h2>New Messages{% if message_count %} ({{ message_count }} new){% endif %}</h2>
+  {% for msg in message_notifications %}
+    <div id="msg-notif-{{ msg.pk }}">
+      <p>From {% include "blogging_services/_pen_link.html" with pen_name=msg.sender %} - <a href="{% url 'social:inbox_detail' msg.conversation_id %}">{{ msg.conversation.subject|default:"(no subject)" }}</a> - {{ msg.created_at|date:"M j, Y H:i" }}</p>
+      <p><small>{{ msg.body|truncatechars:80 }}</small></p>
+    </div>
+  {% empty %}
+    <p>No new messages.</p>
+  {% endfor %}
+  {% if message_page_obj.has_other_pages %}
+    <p>
+      {% if message_page_obj.has_previous %}
+        <a href="?message_page={{ message_page_obj.previous_page_number }}">Previous</a>
+      {% endif %}
+      Page {{ message_page_obj.number }} of {{ message_page_obj.paginator.num_pages }}
+      {% if message_page_obj.has_next %}
+        <a href="?message_page={{ message_page_obj.next_page_number }}">Next</a>
+      {% endif %}
+    </p>
+  {% endif %}
+
   <h2>Follow Requests{% if pending_count %} ({{ pending_count }} new){% endif %}</h2>
   {% for req in requests %}
     <div id="request-{{ req.pk }}">
-      <p>{% include "blogging_services/_pen_link.html" with pen_name=req.requester %} — {{ req.created_at|date:"M j, Y H:i" }}</p>
+      <p>{% include "blogging_services/_pen_link.html" with pen_name=req.requester %} - {{ req.created_at|date:"M j, Y H:i" }}</p>
       {% include "social/_request_action.html" with url_name="social:accept_request" label="Accept" %}
       {% include "social/_request_action.html" with url_name="social:decline_request" label="Decline" %}
       {% include "social/_request_action.html" with url_name="social:disallow_request" label="Disallow" title="Permanently block this user from requesting again" %}

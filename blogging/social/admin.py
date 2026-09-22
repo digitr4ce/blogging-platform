@@ -1,6 +1,17 @@
 from django.contrib import admin
 
-from .models import Block, Follow, FollowRequest, Mute, PostTag, Tag, TopicSubscription
+from .models import (
+    Block,
+    Conversation,
+    ConversationParticipant,
+    Follow,
+    FollowRequest,
+    Message,
+    Mute,
+    PostTag,
+    Tag,
+    TopicSubscription,
+)
 
 
 @admin.register(Follow)
@@ -69,3 +80,20 @@ class MuteAdmin(admin.ModelAdmin):
     list_display = ("muter", "muted", "created_at")
     list_filter = ("created_at",)
     search_fields = ("muter__nickname", "muted__nickname")
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    list_display = ("id", "subject", "created_at", "updated_at")
+    search_fields = ("subject",)
+
+
+@admin.register(ConversationParticipant)
+class ConversationParticipantAdmin(admin.ModelAdmin):
+    list_display = ("conversation", "pen_name", "last_read_at")
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ("id", "conversation", "sender", "created_at")
+    readonly_fields = ("body",)

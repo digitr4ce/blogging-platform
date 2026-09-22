@@ -61,11 +61,12 @@ class PenName(models.Model):
         choices=FollowPrivacy.choices,
         default=FollowPrivacy.PRIVATE,
         db_index=True,
+        help_text="Switching from private to public auto-accepts all pending follow requests.",
     )
     message_privacy = models.CharField(
         max_length=16,
         choices=MessagePrivacy.choices,
-        default=MessagePrivacy.ANYONE,
+        default=MessagePrivacy.MUTUAL,
         db_index=True,
     )
 

@@ -11,6 +11,7 @@ from social.models import (
     Mute,
     Tag,
     blocked_ids_for_pen_name,
+    can_message,
     has_block_between,
     muted_ids_for_pen_name,
 )
@@ -54,6 +55,7 @@ def get_follow_context(user, target_pen_name):
             target=target_pen_name,
             status=FollowRequest.Status.PENDING,
         ).exists(),
+        "can_message": can_message(selected, target_pen_name),
     }
 
 

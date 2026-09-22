@@ -62,6 +62,8 @@ def create_pen_name(request):
                     return render(request, "users/pen_name_form.html", {"form": form})
                 pen_name = PenName.objects.create(
                     nickname=form.cleaned_data["nickname"],
+                    follow_privacy=form.cleaned_data["follow_privacy"],
+                    message_privacy=form.cleaned_data["message_privacy"],
                     status=PenName.Status.ACTIVE,
                 )
                 profile.pen_name_ids = ids + [str(pen_name.pk)]

@@ -2,11 +2,13 @@ import uuid
 from enum import StrEnum
 from typing import ClassVar
 
+import nh3
 from django.db import models
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
 from django.utils.text import slugify
+from users.fields import EncryptedTextField
 
 
 class ExcludeMode(StrEnum):
@@ -264,6 +266,96 @@ class TopicSubscription(models.Model):
 
     def __str__(self):
         return f"{self.pen_name_id} -> {self.tag_id}"
+
+
+class Conversation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    subject = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    class Meta:
+        ordering: ClassVar[list] = ["-updated_at"]
+
+    def __str__(self):
+        return f"conv:{self.pk} {self.subject[:30]}"
+
+
+class ConversationParticipant(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(
+        Conversation, on_delete=models.CASCADE, related_name="participants"
+    )
+    pen_name = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="conversation_participants",
+    )
+    last_read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints: ClassVar[list] = [
+            models.UniqueConstraint(
+                fields=["conversation", "pen_name"], name="unique_participant"
+            ),
+        ]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["pen_name"]),
+            models.Index(fields=["conversation"]),
+        ]
+
+    def __str__(self):
+        return f"{self.pen_name_id} @ {self.conversation_id}"
+
+
+class Message(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    conversation = models.ForeignKey(
+        Conversation, on_delete=models.CASCADE, related_name="messages"
+    )
+    sender = models.ForeignKey(
+        "users.PenName", on_delete=models.CASCADE, related_name="sent_messages"
+    )
+    parent = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="replies"
+    )
+    body = EncryptedTextField()
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering: ClassVar[list] = ["created_at"]
+        indexes: ClassVar[list] = [
+            models.Index(fields=["conversation", "created_at"]),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.body:
+            self.body = nh3.clean(self.body)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.sender_id} -> {self.conversation_id} {self.created_at}"
+
+
+def can_message(sender_pen, recipient_pen):
+    if has_block_between(sender_pen, recipient_pen):
+        return False
+    privacy = recipient_pen.message_privacy
+    is_following = Follow.objects.filter(
+        follower=sender_pen, following=recipient_pen
+    ).exists()
+    is_followed_by = Follow.objects.filter(
+        follower=recipient_pen, following=sender_pen
+    ).exists()
+    is_mutual = is_following and is_followed_by
+    allowed_by_privacy = {
+        recipient_pen.MessagePrivacy.ANYONE: True,
+        recipient_pen.MessagePrivacy.NONE: False,
+        recipient_pen.MessagePrivacy.FOLLOWING_ONLY: is_followed_by,
+        recipient_pen.MessagePrivacy.FOLLOWERS_ONLY: is_following,
+        recipient_pen.MessagePrivacy.MUTUAL: is_mutual,
+    }
+    return allowed_by_privacy.get(privacy, False)
 
 
 @receiver(post_delete, sender=PostTag)

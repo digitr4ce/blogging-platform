@@ -1,0 +1,21 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Profile Settings - {{ pen_name.display_nickname }}{% endblock %}
+{% block content %}
+  <div class="settings-layout">
+    {% include "social/_settings_panel.html" %}
+    <main>
+      <h1>Profile Settings for {{ pen_name.display_nickname }}</h1>
+      <p><small>Profile is per pen name.</small></p>
+
+      {% if saved %}<p><strong>Saved.</strong></p>{% endif %}
+      <form method="post">{% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save profile</button>
+      </form>
+
+      <h2>Account</h2>
+  {# TODO: add forms for changing email and password #}
+      <p>TODO: add forms for changing email and password.</p>
+    </main>
+  </div>
+{% endblock %}
