@@ -70,11 +70,13 @@ class PostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["slug"].required = False
-        self.fields["slug"].help_text = (
-            "Leave blank to auto-generate from title (unique per pen name)."
-        )
+        self.fields[
+            "slug"
+        ].help_text = "Leave blank to auto-generate from title (unique per pen name)."
         self.fields["published_at"].required = False
-        self.fields["published_at"].help_text = (
+        self.fields[
+            "published_at"
+        ].help_text = (
             "Leave blank for draft (not visible) or set future date for scheduling."
         )
         if self.instance and self.instance.pk:

@@ -1,14 +1,17 @@
 from blogging_platform.utils import (
+    PenRequiredMixin,
     get_active_pen_name,
-    get_active_pen_name_or_404,
+    pen_required,
     safe_redirect,
 )
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count, Q
+from django.core.cache import cache
+from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
+from django_ratelimit.decorators import ratelimit
 from social.models import (
     Follow,
     FollowRequest,
@@ -19,6 +22,9 @@ from social.models import (
     muted_ids_for_pen_name,
 )
 from users.models import PenName, UserProfile
+
+from moderation.models import Report
+from moderation.services import should_auto_queue
 
 from .forms import PostForm
 from .models import Post
@@ -31,8 +37,9 @@ from .utils import (
 
 
 @login_required
+@pen_required
 def index(request):
-    selected_pen_name = get_active_pen_name_or_404(request.user)
+    selected_pen_name = get_active_pen_name(request.user)
     following_ids = list(
         Follow.objects.filter(follower=selected_pen_name).values_list(
             "following_id", flat=True
@@ -66,6 +73,7 @@ def index(request):
                 pen_name__status=PenName.Status.ACTIVE,
                 visibility__in=[Post.Visibility.PUBLIC, Post.Visibility.LOGGED_IN],
             )
+            .exclude(visibility=Post.Visibility.PENDING_REVIEW)
             .distinct()
             .order_by("-published_at", "-created_at")
         )
@@ -85,8 +93,12 @@ def index(request):
 
 
 @login_required
+@pen_required
+@ratelimit(key="user", rate="1/s", method="POST", block=True)
+@ratelimit(key="user", rate="20/m", method="POST", block=True)
+@ratelimit(key="user", rate="100/h", method="POST", block=True)
 def create_post(request):
-    selected_pen_name = get_active_pen_name_or_404(request.user)
+    selected_pen_name = get_active_pen_name(request.user)
     if request.method == "POST":
         form = PostForm(request.POST)
         if form.is_valid():
@@ -96,7 +108,23 @@ def create_post(request):
                 and form.cleaned_data.get("visibility") == Post.Visibility.PUBLIC
             ):
                 form.instance.published_at = timezone.now()
+            text = f"{form.cleaned_data.get('title', '')} {form.cleaned_data.get('description', '')} {form.cleaned_data.get('content', '')}"
+            if should_auto_queue(text, selected_pen_name):
+                form.instance.visibility = Post.Visibility.PENDING_REVIEW
             post = form.save()
+            if post.visibility == Post.Visibility.PENDING_REVIEW:
+                Report.objects.get_or_create(
+                    reporter=selected_pen_name,
+                    target_type=Report.TargetType.POST,
+                    target_id=str(post.id),
+                    status=Report.Status.PENDING,
+                    auto_flagged=True,
+                    defaults={
+                        "target_url": post.get_absolute_url(),
+                        "target_snapshot": (text[:2000]),
+                        "reason": "auto_flagged: word-list triggered",
+                    },
+                )
             return safe_redirect(request, "discover")
     else:
         form = PostForm()
@@ -110,7 +138,7 @@ class TrendingTagsMixin:
         return context
 
 
-class TagFeedView(TrendingTagsMixin, ListView):
+class TagFeedView(PenRequiredMixin, TrendingTagsMixin, ListView):
     template_name = "blogging_services/tag_feed.html"
 
     def get_queryset(self):
@@ -123,7 +151,9 @@ class TagFeedView(TrendingTagsMixin, ListView):
         context["is_subscribed"] = False
         if not self.request.user.is_authenticated:
             return context
-        selected_pen_name = get_active_pen_name_or_404(self.request.user)
+        selected_pen_name = get_active_pen_name(self.request.user)
+        if not selected_pen_name:
+            return context
         context["selected_pen_name"] = selected_pen_name
         context["is_subscribed"] = TopicSubscription.objects.filter(
             pen_name=selected_pen_name, tag=self.tag
@@ -131,7 +161,7 @@ class TagFeedView(TrendingTagsMixin, ListView):
         return context
 
 
-class TagListView(TrendingTagsMixin, ListView):
+class TagListView(PenRequiredMixin, TrendingTagsMixin, ListView):
     template_name = "blogging_services/tag_list.html"
     context_object_name = "tags"
 
@@ -143,7 +173,9 @@ class TagListView(TrendingTagsMixin, ListView):
         context["subscribed_tag_ids"] = set()
         if not self.request.user.is_authenticated:
             return context
-        selected_pen_name = get_active_pen_name_or_404(self.request.user)
+        selected_pen_name = get_active_pen_name(self.request.user)
+        if not selected_pen_name:
+            return context
         context["subscribed_tag_ids"] = set(
             TopicSubscription.objects.filter(pen_name=selected_pen_name).values_list(
                 "tag_id", flat=True
@@ -152,7 +184,7 @@ class TagListView(TrendingTagsMixin, ListView):
         return context
 
 
-class PostListView(TrendingTagsMixin, ListView):
+class PostListView(PenRequiredMixin, TrendingTagsMixin, ListView):
     template_name = "blogging_services/posts/discover.html"
 
     def get_queryset(self):
@@ -163,7 +195,9 @@ class PostListView(TrendingTagsMixin, ListView):
         context["is_public_feed"] = not self.request.user.is_authenticated
         if self.request.user.is_authenticated:
             profile = UserProfile.objects.get(user=self.request.user)
-            selected_pen_name = get_active_pen_name_or_404(self.request.user)
+            selected_pen_name = get_active_pen_name(self.request.user)
+            if not selected_pen_name:
+                return context
             following_ids = set(
                 Follow.objects.filter(follower=selected_pen_name).values_list(
                     "following_id", flat=True
@@ -208,6 +242,9 @@ class PostDetailView(DetailView):
             slug=self.kwargs.get(self.slug_url_kwarg),
             pen_name__nickname=self.kwargs.get("pen_name_slug"),
         )
+        # PENDING_REVIEW hidden from everyone on public URL — only via admin change page.
+        if post_obj.visibility == Post.Visibility.PENDING_REVIEW:
+            raise Http404()
         is_private = post_obj.visibility == Post.Visibility.PRIVATE
         is_logged_in_only = (
             post_obj.visibility == Post.Visibility.LOGGED_IN
@@ -221,6 +258,13 @@ class PostDetailView(DetailView):
         actor_pen_name = get_active_pen_name(self.request.user)
         if actor_pen_name and has_block_between(actor_pen_name, post_obj.pen_name):
             raise Http404("Not available")
+        # record view start for noscript fallback
+        if actor_pen_name:
+            cache.set(
+                f"view:start:{actor_pen_name.pk}:{post_obj.pk}",
+                timezone.now().timestamp(),
+                3600,
+            )
         return post_obj
 
     def get_context_data(self, **kwargs):

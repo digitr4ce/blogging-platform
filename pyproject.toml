@@ -5,24 +5,31 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "better-profanity>=0.7.0",
     "cryptography>=50.0.1",
     "django>=6.1",
     "django-environ>=0.14.0",
     "django-htmx>=1.29.0",
     "django-prose-editor[sanitize]>=0.27.2",
+    "django-ratelimit>=4.1.0",
     "djhtml>=3.0.11",
     "psycopg[binary]>=3.3.5",
 ]
 
 [tool.ruff]
+line-length = 88
+target-version = "py313"
 exclude = ["blogging/**/migrations", ".venv"]
 
-[tool.black]
-target-version = ["py313"]
-line-length = 88
+[tool.ruff.lint]
+select = ["E", "F"]
+ignore = ["E501"]
+
+[tool.ruff.format]
+quote-style = "double"
 
 [dependency-groups]
 dev = [
-    "black>=26.5.1",
     "pre-commit>=4.6.2",
+    "ruff>=0.16.9",
 ]

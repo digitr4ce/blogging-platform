@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "users.apps.UsersConfig",
     "blogging_services.apps.BloggingServicesConfig",
     "social.apps.SocialConfig",
+    "moderation.apps.ModerationConfig",
     "django_htmx",
     "django_prose_editor",
 ]
@@ -130,6 +131,21 @@ LOGOUT_REDIRECT_URL = "index"
 
 # Social: follow-request backoff after DECLINED (base * attempt_count, configurable per deployment)
 FOLLOW_BACKOFF_DAYS = 15
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "moderation",
+    }
+}
+# If REDIS_URL is set, use Redis instead (for prod Hetzner)
+if os.environ.get("REDIS_URL"):
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": os.environ.get("REDIS_URL"),
+        }
+    }
 
 
 # Email

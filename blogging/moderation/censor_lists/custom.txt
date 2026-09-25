@@ -1,0 +1,2 @@
+# Instance-specific additions, one word per line, lowercased.
+# Loaded together with ldnoobw.txt. Empty by default.

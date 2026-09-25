@@ -13,6 +13,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
+from django_ratelimit.decorators import ratelimit
 from users.models import PenName, UserProfile
 
 from .forms import (
@@ -39,6 +40,8 @@ from .utils import SelectedPenNameMixin, with_selected_pen_name
 
 @login_required
 @require_POST
+@ratelimit(key="user", rate="30/h", method="POST", block=True)
+@ratelimit(key="user", rate="100/d", method="POST", block=True)
 @with_selected_pen_name
 def follow_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
@@ -599,7 +602,10 @@ def inbox_detail(request, actor_pen_name, conv_id):
 
 
 @login_required
+@login_required
 @require_POST
+@ratelimit(key="user", rate="10/h", method="POST", block=True)
+@ratelimit(key="user", rate="50/d", method="POST", block=True)
 @with_selected_pen_name
 def reply_message(request, actor_pen_name, conv_id):
     conv = _get_conversation_or_404(conv_id, actor_pen_name)
@@ -643,6 +649,8 @@ def reply_message(request, actor_pen_name, conv_id):
 
 
 @login_required
+@ratelimit(key="user", rate="10/h", method="POST", block=True)
+@ratelimit(key="user", rate="50/d", method="POST", block=True)
 @with_selected_pen_name
 def start_conversation(request, actor_pen_name, pen_name_slug):
     recipient = get_object_or_404(

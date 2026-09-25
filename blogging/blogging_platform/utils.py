@@ -1,7 +1,11 @@
 import nh3
+from functools import wraps
+
 from django import forms
+from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.encoding import iri_to_uri
 from django.utils.http import url_has_allowed_host_and_scheme
 from users.models import PenName, UserProfile
@@ -38,6 +42,28 @@ def get_active_pen_name_or_404(user):
     if not pen_name:
         raise Http404("No pen_name selected")
     return pen_name
+
+
+def redirect_to_pen_create(request):
+    messages.info(request, "Create or select a pen name to continue.")
+    return redirect(f"{reverse('create_pen_name')}?next={request.path}")
+
+
+def pen_required(view_func):
+    @wraps(view_func)
+    def wrapper(request, *args, **kwargs):
+        if request.user.is_authenticated and not get_active_pen_name(request.user):
+            return redirect_to_pen_create(request)
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
+class PenRequiredMixin:
+    def dispatch(self, request, *args, **kwargs):
+        if request.user.is_authenticated and not get_active_pen_name(request.user):
+            return redirect_to_pen_create(request)
+        return super().dispatch(request, *args, **kwargs)
 
 
 def sanitize_and_validate(body: str, *, sanitizer=None) -> str:

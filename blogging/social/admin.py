@@ -87,13 +87,36 @@ class ConversationAdmin(admin.ModelAdmin):
     list_display = ("id", "subject", "created_at", "updated_at")
     search_fields = ("subject",)
 
+    def has_module_permission(self, request):
+        # Private conversations are never exposed via Django admin — not even to superuser.
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(ConversationParticipant)
 class ConversationParticipantAdmin(admin.ModelAdmin):
     list_display = ("conversation", "pen_name", "last_read_at")
 
+    def has_module_permission(self, request):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(Message)
 class MessageAdmin(admin.ModelAdmin):
     list_display = ("id", "conversation", "sender", "created_at")
-    readonly_fields = ("body",)
+    exclude = ("body",)
+    readonly_fields = ()
+
+    def has_module_permission(self, request):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

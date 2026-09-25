@@ -11,6 +11,7 @@ class Post(models.Model):
         PRIVATE = "private", "Private"
         LOGGED_IN = "logged_in", "Logged-in"
         PUBLIC = "public", "Public"
+        PENDING_REVIEW = "pending_review", "Pending Review"
 
     pen_name = models.ForeignKey(
         "users.PenName",

@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+  <h1>{{ title }} — {{ queryset.count }} report(s)</h1>
+  <p>Selected reports:</p>
+  <ul>
+    {% for r in reports %}
+      <li>{{ r.target_type }} {{ r.target_id|slice:":8" }} — {{ r.reason|truncatechars:80 }} (by {{ r.reporter }})</li>
+    {% endfor %}
+    {% if queryset.count > 50 %}<li>… and {{ queryset.count|add:"-50" }} more</li>{% endif %}
+  </ul>
+
+  <form method="post">
+    {% csrf_token %}
+    {% for obj in queryset %}
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+    {% endfor %}
+    <input type="hidden" name="action" value="{{ action }}">
+
+    <p>
+      <label for="id_decision">Decision:</label>
+      <select name="moderator_decision" id="id_decision">
+        <option value="">— leave unchanged —</option>
+        {% for val, label in decision_choices %}
+          <option value="{{ val }}">{{ label }}</option>
+        {% endfor %}
+      </select>
+      <span class="help">Pick outcome shown to reporter in inbox ({{ notify|yesno:"will notify,not notified" }}).</span>
+    </p>
+    <p>
+      <label for="id_notes">Moderator notes (reasoning):</label><br>
+      <textarea name="moderator_notes" id="id_notes" rows="6" cols="80" placeholder="Explain why this decision was made — shown to reporter if notifying."></textarea>
+    </p>
+
+    <p>
+      <input type="submit" name="apply" value="Confirm {{ title|lower }}">
+      <a href="#" onclick="window.history.back(); return false;" class="button cancel-link">Cancel</a>
+    </p>
+  </form>
+{% endblock %}

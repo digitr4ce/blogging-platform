@@ -132,7 +132,14 @@ class PenNameAdmin(admin.ModelAdmin):
 
 @admin.register(SecurityLog)
 class SecurityLogAdmin(admin.ModelAdmin):
-    list_display = ("timestamp", "actor", "target_user", "pen_name", "action")
+    list_display = (
+        "timestamp",
+        "actor",
+        "target_user",
+        "pen_name",
+        "action",
+        "target_link",
+    )
     readonly_fields = (
         "timestamp",
         "actor",
@@ -140,7 +147,18 @@ class SecurityLogAdmin(admin.ModelAdmin):
         "pen_name",
         "action",
         "reason",
+        "target_url",
+        "target_link",
     )
+
+    @admin.display(description="Target")
+    def target_link(self, obj):
+        if obj.target_url:
+            from django.utils.html import format_html
+
+            return format_html('<a href="{}">View target</a>', obj.target_url)
+        return "—"
+
     list_filter = ("action",)
 
     def has_add_permission(self, request):

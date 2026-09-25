@@ -1,0 +1,22 @@
+{% extends "blogging_services/_base.html" %}
+{% block content %}
+  <h2>Report {{ target_type }} {{ target_id|slice:":8" }}</h2>
+  {% if already_reported %}
+    <p style="color:#b00; font-weight:bold;">You have already reported this {{ target_type }}. Please wait until the report is solved before reporting again.</p>
+    <p>Your report from {{ existing_report.created_at }} is still pending review.</p>
+    <p><a href="{{ target_url }}">Back to content</a> | <a href="{% url 'moderation:my_reports' %}">My reports</a></p>
+  {% else %}
+    {% if target_html %}
+      <blockquote style="border-left:3px solid #ccc; padding-left:12px; margin:12px 0;">{{ target_html|safe }}</blockquote>
+      <p><a href="{{ target_url }}">View original</a></p>
+    {% elif target_snapshot %}
+      <blockquote>{{ target_snapshot|truncatechars:500 }}</blockquote>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button type="submit">Submit report</button>
+      <a href="{{ form.target_url.value|default:'/' }}">Cancel</a>
+    </form>
+  {% endif %}
+{% endblock %}

@@ -117,6 +117,11 @@ class SecurityLog(models.Model):
     )
     action = models.CharField(max_length=64)
     reason = models.TextField(blank=True)
+    target_url = models.CharField(
+        max_length=512,
+        blank=True,
+        help_text="Link to target of the work (post/admin/report).",
+    )
 
     class Meta:
         ordering: ClassVar[list] = ["-timestamp"]
