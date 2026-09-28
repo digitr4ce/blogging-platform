@@ -56,6 +56,9 @@ class AutoFlaggedFilter(SimpleListFilter):
 
 @admin.register(Report)
 class ReportAdmin(admin.ModelAdmin):
+    class Media:
+        css = {"all": ("moderation/admin_reports.css",)}
+
     list_display = (
         "short_id",
         "reporter",
@@ -227,18 +230,18 @@ class ReportAdmin(admin.ModelAdmin):
 
     def signal_display(self, obj):
         if obj.target_type != Report.TargetType.POST:
-            return mark_safe("<span style='color:#888'>— not a post</span>")
+            return mark_safe('<span class="signal-muted">— not a post</span>')
         try:
             post = Post.objects.get(id=obj.target_id)
         except Exception:
             return "-"
         if obj.auto_flagged:
             return mark_safe(
-                '<span style="color:orange"><b>Auto-flagged — hidden</b> — censored words detected. Awaiting review. No community threshold needed.</span>'
+                '<span class="signal-warning"><b>Auto-flagged — hidden</b> — censored words detected. Awaiting review. No community threshold needed.</span>'
             )
         if post.visibility == Post.Visibility.PENDING_REVIEW:
             return mark_safe(
-                '<span style="color:red"><b>Hidden — awaiting review</b> — post is PENDING_REVIEW (hidden from feeds). Review and approve/hide.</span>'
+                '<span class="signal-danger"><b>Hidden — awaiting review</b> — post is PENDING_REVIEW (hidden from feeds). Review and approve/hide.</span>'
             )
         moderation_settings = ModerationSettings.get_solo()
         pending_reports = Report.objects.filter(
@@ -252,7 +255,7 @@ class ReportAdmin(admin.ModelAdmin):
         total = community_reports.count()
         if total == 0:
             return mark_safe(
-                '<span style="color:green"><b>Stays visible</b> — no community reports (only system auto-flag if any). Awaiting community signal.</span>'
+                '<span class="signal-success"><b>Stays visible</b> — no community reports (only system auto-flag if any). Awaiting community signal.</span>'
             )
         reading = estimate_reading_time(getattr(post, "content", "") or "")
         dwell_needed = int(reading * moderation_settings.dwell_fraction)
@@ -274,7 +277,7 @@ class ReportAdmin(admin.ModelAdmin):
             pass
         if interacting < moderation_settings.min_interactions:
             return format_html(
-                '<span style="color:#888">Needs {} readers (now {}) — {} report(s) from {} pen(s). <b>Stays visible</b> — not enough signal yet.</span>',
+                '<span class="signal-muted">Needs {} readers (now {}) — {} report(s) from {} pen(s). <b>Stays visible</b> — not enough signal yet.</span>',
                 moderation_settings.min_interactions,
                 interacting,
                 total,
@@ -284,7 +287,7 @@ class ReportAdmin(admin.ModelAdmin):
         needed = f"{moderation_settings.threshold * 100:.0f}%"
         if ratio > moderation_settings.threshold and distinct >= 3:
             return format_html(
-                '<span style="color:red"><b>Would hide</b> — {} reports from {} pens / {} readers ({}). Bayesian {} &gt; {} and ≥3 reporters.</span>',
+                '<span class="signal-danger"><b>Would hide</b> — {} reports from {} pens / {} readers ({}). Bayesian {} &gt; {} and ≥3 reporters.</span>',
                 total,
                 distinct,
                 interacting,
@@ -293,7 +296,7 @@ class ReportAdmin(admin.ModelAdmin):
                 needed,
             )
         return format_html(
-            '<span style="color:green"><b>Stays visible</b> — {} reports from {} pens / {} readers (needs {} to hide, ≥3 reporters). Bayesian {}.</span>',
+            '<span class="signal-success"><b>Stays visible</b> — {} reports from {} pens / {} readers (needs {} to hide, ≥3 reporters). Bayesian {}.</span>',
             total,
             distinct,
             interacting,

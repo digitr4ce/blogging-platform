@@ -2,14 +2,14 @@
 {% block object-tools %}
   {{ block.super }}
   {% if show_edit_logged_button and not is_edit_logged %}
-    <div style="margin: 10px 0; padding: 10px; border: 1px solid #ba2121; background: #fff8f8;">
-      <p style="margin: 0 0 8px;"><strong>Security logged edit:</strong> This view is read-only. Use the button below to edit (superuser only, logged).</p>
-      <a href="{{ edit_logged_url }}" class="button" style="background: #ba2121; color: white;">EDIT POST (security logged)</a>
+    <div class="security-edit-notice">
+      <p><strong>Security logged edit:</strong> This view is read-only. Use the button below to edit (superuser only, logged).</p>
+      <a href="{{ edit_logged_url }}" class="button security-edit-button">EDIT POST (security logged)</a>
     </div>
   {% endif %}
   {% if is_edit_logged %}
-    <div style="margin: 10px 0; padding: 10px; border: 1px solid #ba2121; background: #fff3cd;">
-      <p style="margin: 0;"><strong>Editing via security-logged mode</strong> — save will create SecurityLog + LogEntry.</p>
+    <div class="security-edit-active">
+      <p><strong>Editing via security-logged mode</strong> — save will create SecurityLog + LogEntry.</p>
     </div>
   {% endif %}
 {% endblock %}

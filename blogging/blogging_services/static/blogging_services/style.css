@@ -4,7 +4,20 @@
 }
 
 @media (max-width: 700px) {
-  .settings-layout {
+@import "palette.css";
+
+.settings-layout {
     grid-template-columns: 1fr;
   }
+}
+
+.report-already-notice {
+  color: var(--color-danger);
+  font-weight: bold;
+}
+
+.report-target-preview {
+  border-left: 3px solid var(--color-muted-border);
+  padding-left: 12px;
+  margin: 12px 0;
 }

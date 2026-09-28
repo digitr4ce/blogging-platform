@@ -1,0 +1,17 @@
+@import "../blogging_services/palette.css";
+
+.signal-danger {
+  color: var(--color-danger);
+}
+
+.signal-warning {
+  color: var(--color-warning);
+}
+
+.signal-success {
+  color: var(--color-success);
+}
+
+.signal-muted {
+  color: var(--color-muted);
+}

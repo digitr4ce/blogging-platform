@@ -1,14 +1,14 @@
 import json
+import logging
 
 import nh3
-from blogging_platform.utils import get_active_pen_name, pen_required
+from blogging_platform.utils import get_active_pen_name, with_selected_pen_name
 from blogging_services.models import Post
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from django_ratelimit.decorators import ratelimit
 from social.models import Conversation, has_block_between
@@ -17,6 +17,8 @@ from users.models import PenName, SecurityLog
 from moderation.forms import ReportForm
 from moderation.models import ModerationSettings, PostView, Report, ReportNotification
 from moderation.services import bayesian_ratio, estimate_reading_time, should_auto_queue
+
+logger = logging.getLogger(__name__)
 
 
 def _get_target_pen(target_type, target_id):
@@ -45,16 +47,12 @@ def _get_target_pen(target_type, target_id):
 
 
 @login_required
-@pen_required
+@with_selected_pen_name
 @ratelimit(key="user", rate="10/d", method="POST", block=True)
 @ratelimit(key="ip", rate="30/d", method="POST", block=True)
 @require_http_methods(["GET", "POST"])
-def report_target(request, target_type, target_id):
-    actor = get_active_pen_name(request.user)
-    if not actor:
-        messages.info(request, "Select or create a pen name before reporting.")
-        create_url = reverse("create_pen_name")
-        return redirect(f"{create_url}?next={request.path}")
+def report_target(request, actor_pen_name, target_type, target_id):
+    actor = actor_pen_name
     if target_type not in dict(Report.TargetType.choices):
         raise Http404("Invalid target type")
     if target_type == Report.TargetType.COMMENT:
@@ -191,7 +189,7 @@ def report_target(request, target_type, target_id):
                             target_obj.visibility = Post.Visibility.PENDING_REVIEW
                             target_obj.save(update_fields=["visibility"])
                 except Exception:
-                    pass
+                    logger.exception("Bayesian auto-hide failed for post %s", target_id)
             messages.success(request, "Report submitted. Moderators will review.")
             return redirect(submitted_target_url or "/")
     else:
@@ -316,12 +314,9 @@ def _enrich_report_target(report):
 
 
 @login_required
-@pen_required
-def my_reports(request):
-    actor = get_active_pen_name(request.user)
-    if not actor:
-        messages.info(request, "Select or create a pen name to view your reports.")
-        return redirect(f"{reverse('create_pen_name')}?next={request.path}")
+@with_selected_pen_name
+def my_reports(request, actor_pen_name):
+    actor = actor_pen_name
     reports_qs = Report.objects.filter(reporter=actor).order_by("-created_at")[:50]
     notifications_qs = (
         ReportNotification.objects.filter(pen_name=actor)

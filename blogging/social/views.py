@@ -35,7 +35,7 @@ from .models import (
     can_message,
     has_block_between,
 )
-from .utils import SelectedPenNameMixin, with_selected_pen_name
+from blogging_platform.utils import SelectedPenNameMixin, with_selected_pen_name
 
 
 @login_required

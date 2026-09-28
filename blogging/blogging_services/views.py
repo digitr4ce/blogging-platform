@@ -1,8 +1,8 @@
 from blogging_platform.utils import (
     PenRequiredMixin,
     get_active_pen_name,
-    pen_required,
     safe_redirect,
+    with_selected_pen_name,
 )
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
@@ -37,9 +37,9 @@ from .utils import (
 
 
 @login_required
-@pen_required
-def index(request):
-    selected_pen_name = get_active_pen_name(request.user)
+@with_selected_pen_name
+def index(request, actor_pen_name):
+    selected_pen_name = actor_pen_name
     following_ids = list(
         Follow.objects.filter(follower=selected_pen_name).values_list(
             "following_id", flat=True
@@ -93,12 +93,12 @@ def index(request):
 
 
 @login_required
-@pen_required
+@with_selected_pen_name
 @ratelimit(key="user", rate="1/s", method="POST", block=True)
 @ratelimit(key="user", rate="20/m", method="POST", block=True)
 @ratelimit(key="user", rate="100/h", method="POST", block=True)
-def create_post(request):
-    selected_pen_name = get_active_pen_name(request.user)
+def create_post(request, actor_pen_name):
+    selected_pen_name = actor_pen_name
     if request.method == "POST":
         form = PostForm(request.POST)
         if form.is_valid():
@@ -151,7 +151,7 @@ class TagFeedView(PenRequiredMixin, TrendingTagsMixin, ListView):
         context["is_subscribed"] = False
         if not self.request.user.is_authenticated:
             return context
-        selected_pen_name = get_active_pen_name(self.request.user)
+        selected_pen_name = self.selected_pen_name
         if not selected_pen_name:
             return context
         context["selected_pen_name"] = selected_pen_name
@@ -173,7 +173,7 @@ class TagListView(PenRequiredMixin, TrendingTagsMixin, ListView):
         context["subscribed_tag_ids"] = set()
         if not self.request.user.is_authenticated:
             return context
-        selected_pen_name = get_active_pen_name(self.request.user)
+        selected_pen_name = self.selected_pen_name
         if not selected_pen_name:
             return context
         context["subscribed_tag_ids"] = set(
@@ -195,7 +195,7 @@ class PostListView(PenRequiredMixin, TrendingTagsMixin, ListView):
         context["is_public_feed"] = not self.request.user.is_authenticated
         if self.request.user.is_authenticated:
             profile = UserProfile.objects.get(user=self.request.user)
-            selected_pen_name = get_active_pen_name(self.request.user)
+            selected_pen_name = self.selected_pen_name
             if not selected_pen_name:
                 return context
             following_ids = set(

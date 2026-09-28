@@ -26,6 +26,9 @@ class PostAdmin(admin.ModelAdmin):
     change_form_template = "admin/blogging_services/post/change_form.html"
     actions = []
 
+    class Media:
+        css = {"all": ("blogging_services/admin_security_edit.css",)}
+
     def has_view_permission(self, request, obj=None):
         return request.user.is_active and request.user.is_staff
 
