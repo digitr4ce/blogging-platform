@@ -3,16 +3,16 @@
   <h1>{{ title }} — {{ queryset.count }} report(s)</h1>
   <p>Selected reports:</p>
   <ul>
-    {% for r in reports %}
-      <li>{{ r.target_type }} {{ r.target_id|slice:":8" }} — {{ r.reason|truncatechars:80 }} (by {{ r.reporter }})</li>
+    {% for report in reports %}
+      <li>{{ report.target_type }} {{ report.target_id|slice:":8" }} — {{ report.reason|truncatechars:80 }} (by {{ report.reporter }})</li>
     {% endfor %}
     {% if queryset.count > 50 %}<li>… and {{ queryset.count|add:"-50" }} more</li>{% endif %}
   </ul>
 
   <form method="post">
     {% csrf_token %}
-    {% for obj in queryset %}
-      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ obj.pk }}">
+    {% for selected_report in queryset %}
+      <input type="hidden" name="{{ action_checkbox_name }}" value="{{ selected_report.pk }}">
     {% endfor %}
     <input type="hidden" name="action" value="{{ action }}">
 
@@ -20,8 +20,8 @@
       <label for="id_decision">Decision:</label>
       <select name="moderator_decision" id="id_decision">
         <option value="">— leave unchanged —</option>
-        {% for val, label in decision_choices %}
-          <option value="{{ val }}">{{ label }}</option>
+        {% for decision_value, decision_label in decision_choices %}
+          <option value="{{ decision_value }}">{{ decision_label }}</option>
         {% endfor %}
       </select>
       <span class="help">Pick outcome shown to reporter in inbox ({{ notify|yesno:"will notify,not notified" }}).</span>

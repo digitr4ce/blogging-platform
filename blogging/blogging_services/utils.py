@@ -14,7 +14,7 @@ from social.models import (
 )
 from users.models import PenName, UserProfile
 
-from blogging_services.models import Post
+from .models import Post
 
 
 def exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode=None):

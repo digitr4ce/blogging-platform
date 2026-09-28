@@ -30,7 +30,6 @@ class PostAdmin(admin.ModelAdmin):
         return request.user.is_active and request.user.is_staff
 
     def has_change_permission(self, request, obj=None):
-        # Editing only via edit-logged view for superuser
         if (
             request.path.endswith("/edit-logged/")
             and request.user.is_active
@@ -46,7 +45,6 @@ class PostAdmin(admin.ModelAdmin):
         return False
 
     def get_readonly_fields(self, request, obj=None):
-        # Normal change view is read-only; edit-logged is editable for superuser
         if request.path.endswith("/edit-logged/") and request.user.is_superuser:
             return ("created_at", "updated_at")
         return (
@@ -77,8 +75,6 @@ class PostAdmin(admin.ModelAdmin):
         if not request.user.is_active or not request.user.is_superuser:
             raise Http404("Only superuser may edit posts")
         get_object_or_404(Post, pk=object_id)
-        # Reuse change view logic but with change permission temporarily true
-        # Delegate to changeform_view with object_id and extra context
         return self.changeform_view(
             request, object_id, form_url="", extra_context={"is_edit_logged": True}
         )

@@ -55,7 +55,6 @@ def report_target(request, target_type, target_id):
         messages.info(request, "Select or create a pen name before reporting.")
         create_url = reverse("create_pen_name")
         return redirect(f"{create_url}?next={request.path}")
-    # validate target_type
     if target_type not in dict(Report.TargetType.choices):
         raise Http404("Invalid target type")
     if target_type == Report.TargetType.COMMENT:
@@ -63,18 +62,13 @@ def report_target(request, target_type, target_id):
 
     target_pen, target_obj = _get_target_pen(target_type, target_id)
 
-    # block check 404 both ways if target is pen/post's pen
     if target_pen and has_block_between(actor, target_pen):
         raise Http404("Not available")
-
-    # also block if reporter blocked by target pen
-    # already covered by has_block_between
 
     target_snapshot = ""
     target_html = ""
     target_url = request.GET.get("next") or request.POST.get("target_url") or ""
     if target_type == Report.TargetType.POST:
-        # plaintext for queue/audit
         target_snapshot = nh3.clean(
             f"{target_obj.title}\n{target_obj.description}\n{target_obj.content}"[:2000]
         )
@@ -125,8 +119,7 @@ def report_target(request, target_type, target_id):
         form = ReportForm(request.POST)
         if form.is_valid():
             reason = form.cleaned_data["reason"]
-            t_url = form.cleaned_data["target_url"] or target_url
-            # race check again
+            submitted_target_url = form.cleaned_data["target_url"] or target_url
             if Report.objects.filter(
                 reporter=actor,
                 target_type=target_type,
@@ -137,12 +130,12 @@ def report_target(request, target_type, target_id):
                     request,
                     "You have already reported this. Please wait until the report is solved.",
                 )
-                return redirect(t_url or "/")
+                return redirect(submitted_target_url or "/")
             Report.objects.create(
                 reporter=actor,
                 target_type=target_type,
                 target_id=str(target_id),
-                target_url=t_url[:512],
+                target_url=submitted_target_url[:512],
                 target_snapshot=target_snapshot[:2000],
                 reason=reason[:2000],
                 status=Report.Status.PENDING,
@@ -153,7 +146,7 @@ def report_target(request, target_type, target_id):
                 pen_name=actor,
                 action="report_created",
                 reason=f"{target_type}:{target_id} {reason[:100]}",
-                target_url=(t_url or target_url)[:512],
+                target_url=(submitted_target_url or target_url)[:512],
             )
             # auto-queue check for posts
             if target_type == Report.TargetType.POST:
@@ -161,11 +154,9 @@ def report_target(request, target_type, target_id):
                     f"{target_obj.title} {target_obj.description} {target_obj.content}"
                 )
                 if should_auto_queue(text, target_obj.pen_name):
-                    # hide if not already hidden
                     if target_obj.visibility != Post.Visibility.PENDING_REVIEW:
                         target_obj.visibility = Post.Visibility.PENDING_REVIEW
                         target_obj.save(update_fields=["visibility"])
-                        # create auto_flagged report if not exists
                         if not Report.objects.filter(
                             target_type=Report.TargetType.POST,
                             target_id=str(target_id),
@@ -176,7 +167,7 @@ def report_target(request, target_type, target_id):
                                 reporter=actor,
                                 target_type=target_type,
                                 target_id=str(target_id),
-                                target_url=t_url[:512],
+                                target_url=submitted_target_url[:512],
                                 target_snapshot=target_snapshot[:2000],
                                 reason="auto_flagged: word-list triggered",
                                 status=Report.Status.PENDING,
@@ -184,7 +175,7 @@ def report_target(request, target_type, target_id):
                             )
                 try:
                     ratio = bayesian_ratio(target_obj)
-                    s = ModerationSettings.get_solo()
+                    moderation_settings = ModerationSettings.get_solo()
                     reporters = (
                         Report.objects.filter(
                             target_type=Report.TargetType.POST,
@@ -195,14 +186,14 @@ def report_target(request, target_type, target_id):
                         .distinct()
                         .count()
                     )
-                    if reporters >= 3 and ratio > s.threshold:
+                    if reporters >= 3 and ratio > moderation_settings.threshold:
                         if target_obj.visibility != Post.Visibility.PENDING_REVIEW:
                             target_obj.visibility = Post.Visibility.PENDING_REVIEW
                             target_obj.save(update_fields=["visibility"])
                 except Exception:
                     pass
             messages.success(request, "Report submitted. Moderators will review.")
-            return redirect(t_url or "/")
+            return redirect(submitted_target_url or "/")
     else:
         form = ReportForm(initial={"target_url": target_url})
 
@@ -287,9 +278,41 @@ def view_beacon(request, post_id):
             obj.dwell_seconds = dwell
             obj.is_noscript = is_noscript
             obj.save(update_fields=["dwell_seconds", "is_noscript", "updated_at"])
-    # cache max for quick bayesian
     cache.set(f"beacon:dwell:{pen.id}:{post_id}", obj.dwell_seconds, 3600)
     return JsonResponse({"ok": True, "dwell": obj.dwell_seconds})
+
+
+def _enrich_report_target(report):
+    target_title = ""
+    target_author = ""
+    target_link = ""
+    if report.target_type == Report.TargetType.POST:
+        try:
+            post = Post.objects.select_related("pen_name").get(id=report.target_id)
+            target_title = post.title
+            target_author = post.pen_name.nickname
+            if post.visibility == Post.Visibility.PENDING_REVIEW:
+                target_link = ""
+            else:
+                target_link = post.get_absolute_url()
+        except Post.DoesNotExist:
+            target_title = f"post #{str(report.target_id)[:8]}"
+            target_link = ""
+    elif report.target_type == Report.TargetType.PEN_NAME:
+        try:
+            pen = PenName.objects.get(id=report.target_id)
+            target_title = pen.nickname
+            target_author = pen.nickname
+            target_link = pen.get_absolute_url()
+        except PenName.DoesNotExist:
+            target_title = f"pen #{str(report.target_id)[:8]}"
+            target_link = ""
+    elif report.target_type == Report.TargetType.CONVERSATION:
+        target_title = f"conversation #{str(report.target_id)[:8]}"
+        target_link = ""
+    else:
+        target_title = f"{report.target_type} #{str(report.target_id)[:8]}"
+    return target_title, target_author, target_link
 
 
 @login_required
@@ -309,84 +332,29 @@ def my_reports(request):
         is_read=True
     )
 
-    def enrich_reports(qs):
-        out = []
-        for r in qs:
-            target_title = ""
-            target_author = ""
-            target_link = ""
-            if r.target_type == Report.TargetType.POST:
-                try:
-                    post = Post.objects.select_related("pen_name").get(id=r.target_id)
-                    target_title = post.title
-                    target_author = post.pen_name.nickname
-                    if post.visibility == Post.Visibility.PENDING_REVIEW:
-                        target_link = ""
-                    else:
-                        target_link = post.get_absolute_url()
-                except Post.DoesNotExist:
-                    target_title = f"post #{str(r.target_id)[:8]}"
-                    target_link = ""
-            elif r.target_type == Report.TargetType.PEN_NAME:
-                try:
-                    pen = PenName.objects.get(id=r.target_id)
-                    target_title = pen.nickname
-                    target_author = pen.nickname
-                    target_link = f"/{pen.nickname}/"
-                except PenName.DoesNotExist:
-                    target_title = f"pen #{str(r.target_id)[:8]}"
-                    target_link = ""
-            elif r.target_type == Report.TargetType.CONVERSATION:
-                target_title = f"conversation #{str(r.target_id)[:8]}"
-                target_link = ""
-            else:
-                target_title = f"{r.target_type} #{str(r.target_id)[:8]}"
-            out.append(
+    def enrich_reports(reports_queryset):
+        enriched_reports = []
+        for report in reports_queryset:
+            target_title, target_author, target_link = _enrich_report_target(report)
+            enriched_reports.append(
                 {
-                    "report": r,
+                    "report": report,
                     "title": target_title,
                     "author": target_author,
                     "link": target_link,
                 }
             )
-        return out
+        return enriched_reports
 
     reports = enrich_reports(reports_qs)
-    # enrich notifications similarly, reusing report enrichment via report
     notifications = []
-    for n in notifications_qs:
-        r = n.report
-        title = ""
-        author = ""
-        link = ""
-        if r.target_type == Report.TargetType.POST:
-            try:
-                post = Post.objects.select_related("pen_name").get(id=r.target_id)
-                title = post.title
-                author = post.pen_name.nickname
-                if post.visibility == Post.Visibility.PENDING_REVIEW:
-                    link = ""
-                else:
-                    link = post.get_absolute_url()
-            except Post.DoesNotExist:
-                title = f"post #{str(r.target_id)[:8]}"
-                link = ""
-        elif r.target_type == Report.TargetType.PEN_NAME:
-            try:
-                pen = PenName.objects.get(id=r.target_id)
-                title = pen.nickname
-                author = pen.nickname
-                link = f"/{pen.nickname}/"
-            except PenName.DoesNotExist:
-                title = f"pen #{str(r.target_id)[:8]}"
-                link = ""
-        else:
-            title = f"{r.target_type} #{str(r.target_id)[:8]}"
-            link = ""
+    for notification in notifications_qs:
+        report = notification.report
+        title, author, link = _enrich_report_target(report)
         notifications.append(
             {
-                "notification": n,
-                "report": r,
+                "notification": notification,
+                "report": report,
                 "title": title,
                 "author": author,
                 "link": link,

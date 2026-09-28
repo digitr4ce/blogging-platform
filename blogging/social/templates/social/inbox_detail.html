@@ -3,17 +3,17 @@
 {% block content %}
   <h1>{{ conversation.subject|default:"Conversation" }}</h1>
   <p>Participants:
-    {% for p in participants %}{{ p.pen_name.display_nickname }}{% if not forloop.last %}, {% endif %}{% endfor %}
+    {% for participant in participants %}{{ participant.pen_name.display_nickname }}{% if not forloop.last %}, {% endif %}{% endfor %}
   </p>
   <hr>
-  {% for msg in messages %}
+  {% for message in messages %}
     <div>
-      <small>{{ msg.sender.display_nickname }} - {{ msg.created_at|date:"M j, Y H:i" }}{% if msg.parent %} (reply to {{ msg.parent.sender.display_nickname }}){% endif %}</small>
-      <p>{{ msg.body|linebreaks }}</p>
+      <small>{{ message.sender.display_nickname }} - {{ message.created_at|date:"M j, Y H:i" }}{% if message.parent %} (reply to {{ message.parent.sender.display_nickname }}){% endif %}</small>
+      <p>{{ message.body|linebreaks }}</p>
       <form method="post" action="{% url 'social:inbox_reply' conversation.pk %}">
         {% csrf_token %}
-        <input type="hidden" name="parent" value="{{ msg.pk }}">
-        <input type="hidden" name="body" value="" id="reply-parent-{{ msg.pk }}">
+        <input type="hidden" name="parent" value="{{ message.pk }}">
+        <input type="hidden" name="body" value="" id="reply-parent-{{ message.pk }}">
       </form>
     </div>
   {% empty %}

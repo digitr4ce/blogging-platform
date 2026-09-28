@@ -1,6 +1,5 @@
 from django.contrib import admin
 from django.contrib.admin import SimpleListFilter
-from django.contrib.auth import get_user_model
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
@@ -25,8 +24,6 @@ from moderation.services import (
 )
 from social.models import Follow
 from users.models import PenName, SecurityLog
-
-User = get_user_model()
 
 
 class TargetTypeFilter(SimpleListFilter):
@@ -134,17 +131,15 @@ class ReportAdmin(admin.ModelAdmin):
         target_link = obj.target_url or ""
         if obj.target_type == Report.TargetType.POST:
             try:
-                p = Post.objects.get(id=obj.target_id)
+                post = Post.objects.get(id=obj.target_id)
                 target_link = reverse(
-                    "admin:blogging_services_post_change", args=[p.pk]
+                    "admin:blogging_services_post_change", args=[post.pk]
                 )
             except Exception:
                 target_link = obj.target_url or ""
         elif obj.target_type == Report.TargetType.PEN_NAME:
             try:
-                from users.models import PenName as _Pen
-
-                pen_obj = _Pen.objects.get(id=obj.target_id)
+                pen_obj = PenName.objects.get(id=obj.target_id)
                 target_link = reverse("admin:users_penname_change", args=[pen_obj.pk])
             except Exception:
                 target_link = obj.target_url or ""
@@ -245,49 +240,49 @@ class ReportAdmin(admin.ModelAdmin):
             return mark_safe(
                 '<span style="color:red"><b>Hidden — awaiting review</b> — post is PENDING_REVIEW (hidden from feeds). Review and approve/hide.</span>'
             )
-        s = ModerationSettings.get_solo()
-        qs = Report.objects.filter(
+        moderation_settings = ModerationSettings.get_solo()
+        pending_reports = Report.objects.filter(
             target_type=Report.TargetType.POST,
             target_id=str(post.id),
             status=Report.Status.PENDING,
         )
         # exclude auto-flagged from community count for clarity
-        community_qs = qs.filter(auto_flagged=False)
-        distinct = community_qs.values("reporter").distinct().count()
-        total = community_qs.count()
+        community_reports = pending_reports.filter(auto_flagged=False)
+        distinct = community_reports.values("reporter").distinct().count()
+        total = community_reports.count()
         if total == 0:
             return mark_safe(
                 '<span style="color:green"><b>Stays visible</b> — no community reports (only system auto-flag if any). Awaiting community signal.</span>'
             )
         reading = estimate_reading_time(getattr(post, "content", "") or "")
-        dwell_needed = int(reading * s.dwell_fraction)
+        dwell_needed = int(reading * moderation_settings.dwell_fraction)
         interacting = 0
         try:
-            ids = set()
-            for pv in PostView.objects.filter(post=post, is_noscript=False).values(
-                "pen_name_id", "dwell_seconds"
-            ):
-                if pv["dwell_seconds"] >= dwell_needed:
-                    ids.add(pv["pen_name_id"])
-            ids |= set(
+            interacting_ids = set()
+            for post_view_row in PostView.objects.filter(
+                post=post, is_noscript=False
+            ).values("pen_name_id", "dwell_seconds"):
+                if post_view_row["dwell_seconds"] >= dwell_needed:
+                    interacting_ids.add(post_view_row["pen_name_id"])
+            interacting_ids |= set(
                 Follow.objects.filter(following=post.pen_name).values_list(
                     "follower_id", flat=True
                 )
             )
-            interacting = len(ids)
+            interacting = len(interacting_ids)
         except Exception:
             pass
-        if interacting < s.min_interactions:
+        if interacting < moderation_settings.min_interactions:
             return format_html(
                 '<span style="color:#888">Needs {} readers (now {}) — {} report(s) from {} pen(s). <b>Stays visible</b> — not enough signal yet.</span>',
-                s.min_interactions,
+                moderation_settings.min_interactions,
                 interacting,
                 total,
                 distinct,
             )
         ratio = bayesian_ratio(post)
-        needed = f"{s.threshold * 100:.0f}%"
-        if ratio > s.threshold and distinct >= 3:
+        needed = f"{moderation_settings.threshold * 100:.0f}%"
+        if ratio > moderation_settings.threshold and distinct >= 3:
             return format_html(
                 '<span style="color:red"><b>Would hide</b> — {} reports from {} pens / {} readers ({}). Bayesian {} &gt; {} and ≥3 reporters.</span>',
                 total,
@@ -362,17 +357,15 @@ class ReportAdmin(admin.ModelAdmin):
             target_link = report.target_url or ""
             if report.target_type == Report.TargetType.POST:
                 try:
-                    p = Post.objects.get(id=report.target_id)
+                    post = Post.objects.get(id=report.target_id)
                     target_link = reverse(
-                        "admin:blogging_services_post_change", args=[p.pk]
+                        "admin:blogging_services_post_change", args=[post.pk]
                     )
                 except Exception:
                     target_link = report.target_url
             elif report.target_type == Report.TargetType.PEN_NAME:
                 try:
-                    from users.models import PenName as _Pen
-
-                    pen_obj = _Pen.objects.get(id=report.target_id)
+                    pen_obj = PenName.objects.get(id=report.target_id)
                     target_link = reverse(
                         "admin:users_penname_change", args=[pen_obj.pk]
                     )
@@ -508,65 +501,67 @@ class VisibleQueue(Report):
 @admin.register(HiddenQueue)
 class HiddenQueueAdmin(ReportAdmin):
     def get_queryset(self, request):
-        qs = super().get_queryset(request).filter(status=Report.Status.PENDING)
-        hidden_ids = set(
-            str(i)
-            for i in Post.objects.filter(
+        pending_reports = (
+            super().get_queryset(request).filter(status=Report.Status.PENDING)
+        )
+        hidden_post_ids = set(
+            str(post_id)
+            for post_id in Post.objects.filter(
                 visibility=Post.Visibility.PENDING_REVIEW
             ).values_list("id", flat=True)
         )
-        ids = []
-        for r in qs:
-            if r.auto_flagged or (
-                r.target_type == Report.TargetType.POST
-                and str(r.target_id) in hidden_ids
+        matching_report_ids = []
+        for report in pending_reports:
+            if report.auto_flagged or (
+                report.target_type == Report.TargetType.POST
+                and str(report.target_id) in hidden_post_ids
             ):
-                ids.append(r.pk)
+                matching_report_ids.append(report.pk)
             else:
-                if r.target_type == Report.TargetType.POST:
+                if report.target_type == Report.TargetType.POST:
                     try:
-                        post = Post.objects.get(id=r.target_id)
+                        post = Post.objects.get(id=report.target_id)
                         if (
                             bayesian_ratio(post)
                             > ModerationSettings.get_solo().threshold
                         ):
-                            ids.append(r.pk)
+                            matching_report_ids.append(report.pk)
                     except Exception:
                         pass
-        return super().get_queryset(request).filter(pk__in=ids)
+        return super().get_queryset(request).filter(pk__in=matching_report_ids)
 
 
 @admin.register(VisibleQueue)
 class VisibleQueueAdmin(ReportAdmin):
     def get_queryset(self, request):
-        base = (
+        base_reports = (
             super()
             .get_queryset(request)
             .filter(status=Report.Status.PENDING)
             .filter(auto_flagged=False)
         )
-        hidden_ids = set(
-            str(i)
-            for i in Post.objects.filter(
+        hidden_post_ids = set(
+            str(post_id)
+            for post_id in Post.objects.filter(
                 visibility=Post.Visibility.PENDING_REVIEW
             ).values_list("id", flat=True)
         )
-        ids = []
-        for r in base:
+        matching_report_ids = []
+        for report in base_reports:
             if (
-                r.target_type == Report.TargetType.POST
-                and str(r.target_id) in hidden_ids
+                report.target_type == Report.TargetType.POST
+                and str(report.target_id) in hidden_post_ids
             ):
                 continue
-            if r.target_type == Report.TargetType.POST:
+            if report.target_type == Report.TargetType.POST:
                 try:
-                    post = Post.objects.get(id=r.target_id)
+                    post = Post.objects.get(id=report.target_id)
                     if bayesian_ratio(post) > ModerationSettings.get_solo().threshold:
                         continue
                 except Exception:
                     pass
-            ids.append(r.pk)
-        return super().get_queryset(request).filter(pk__in=ids)
+            matching_report_ids.append(report.pk)
+        return super().get_queryset(request).filter(pk__in=matching_report_ids)
 
 
 @admin.register(ModerationSettings)

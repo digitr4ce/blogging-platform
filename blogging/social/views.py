@@ -602,7 +602,6 @@ def inbox_detail(request, actor_pen_name, conv_id):
 
 
 @login_required
-@login_required
 @require_POST
 @ratelimit(key="user", rate="10/h", method="POST", block=True)
 @ratelimit(key="user", rate="50/d", method="POST", block=True)

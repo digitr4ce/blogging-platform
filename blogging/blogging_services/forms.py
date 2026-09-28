@@ -50,7 +50,7 @@ class PostForm(forms.ModelForm):
             stripped = tag_text.strip()
             if not stripped:
                 continue
-            slug = slugify(stripped).lower()[:64]
+            slug = slugify(stripped)[:64]
             if not slug:
                 continue
             tags.append(slug)
@@ -59,9 +59,7 @@ class PostForm(forms.ModelForm):
     def save(self, commit=True):
         post = super().save(commit=commit)
         tag_names = self.cleaned_data.get("tags", [])
-        tags_to_create = []
-        for tag_name in tag_names:
-            tags_to_create.append(Tag(name=tag_name))
+        tags_to_create = [Tag(name=tag_name) for tag_name in tag_names]
         Tag.objects.bulk_create(tags_to_create, ignore_conflicts=True)
         post.tags.set(Tag.objects.filter(name__in=tag_names))
         Tag.objects.filter(posttag__isnull=True).delete()

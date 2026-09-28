@@ -16,7 +16,7 @@ class Command(BaseCommand):
         parser.add_argument("--throttle", type=int, default=10)
 
     def handle(self, *args, **options):
-        obj, created = ModerationSettings.objects.get_or_create(
+        moderation_settings, created = ModerationSettings.objects.get_or_create(
             pk=1,
             defaults={
                 "threshold": options["threshold"],
@@ -31,7 +31,7 @@ class Command(BaseCommand):
         if not created:
             # update if flags passed
             changed = False
-            for k, v in [
+            for setting_key, setting_value in [
                 ("threshold", options["threshold"]),
                 ("min_interactions", options["min_interactions"]),
                 ("dwell_fraction", options["dwell_fraction"]),
@@ -40,15 +40,21 @@ class Command(BaseCommand):
                 ("beta", options["beta"]),
                 ("throttle_report_per_day", options["throttle"]),
             ]:
-                if getattr(obj, k) != v:
-                    setattr(obj, k, v)
+                if getattr(moderation_settings, setting_key) != setting_value:
+                    setattr(moderation_settings, setting_key, setting_value)
                     changed = True
             if changed:
-                obj.save()
+                moderation_settings.save()
                 self.stdout.write(
-                    self.style.SUCCESS(f"Updated ModerationSettings {obj}")
+                    self.style.SUCCESS(
+                        f"Updated ModerationSettings {moderation_settings}"
+                    )
                 )
             else:
-                self.stdout.write(f"ModerationSettings already exists: {obj}")
+                self.stdout.write(
+                    f"ModerationSettings already exists: {moderation_settings}"
+                )
         else:
-            self.stdout.write(self.style.SUCCESS(f"Created ModerationSettings {obj}"))
+            self.stdout.write(
+                self.style.SUCCESS(f"Created ModerationSettings {moderation_settings}")
+            )
