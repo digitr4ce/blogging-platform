@@ -35,14 +35,14 @@ from .models import (
     can_message,
     has_block_between,
 )
-from blogging_platform.utils import SelectedPenNameMixin, with_selected_pen_name
+from blogging_platform.utils import RequirePenNameMixin, require_pen_name
 
 
 @login_required
 @require_POST
 @ratelimit(key="user", rate="30/h", method="POST", block=True)
 @ratelimit(key="user", rate="100/d", method="POST", block=True)
-@with_selected_pen_name
+@require_pen_name
 def follow_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -142,7 +142,7 @@ def follow_pen_name(request, actor_pen_name, pen_name_slug):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def unfollow_pen_name(request, actor_pen_name, pen_name_slug):
     target_pen_name = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -161,7 +161,7 @@ def unfollow_pen_name(request, actor_pen_name, pen_name_slug):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def accept_request(request, actor_pen_name, request_id):
     follow_request = get_object_or_404(
         FollowRequest,
@@ -189,7 +189,7 @@ def accept_request(request, actor_pen_name, request_id):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def decline_request(request, actor_pen_name, request_id):
     follow_request = get_object_or_404(
         FollowRequest,
@@ -210,7 +210,7 @@ def decline_request(request, actor_pen_name, request_id):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def disallow_request(request, actor_pen_name, request_id):
     # DISALLOWED prevents further follow requests; public posts remain visible (distinct from Block which hides posts).
     # TODO: implement separate management UI user settings to manage DISALLOWED pen names.
@@ -229,7 +229,7 @@ def disallow_request(request, actor_pen_name, request_id):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def block_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -266,7 +266,7 @@ def block_pen_name(request, actor_pen_name, pen_name_slug):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def unblock_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -282,7 +282,7 @@ def unblock_pen_name(request, actor_pen_name, pen_name_slug):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def mute_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -306,7 +306,7 @@ def mute_pen_name(request, actor_pen_name, pen_name_slug):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def unmute_pen_name(request, actor_pen_name, pen_name_slug):
     target = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -320,7 +320,7 @@ def unmute_pen_name(request, actor_pen_name, pen_name_slug):
     )
 
 
-class FollowRequestListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
+class FollowRequestListView(RequirePenNameMixin, LoginRequiredMixin, ListView):
     template_name = "social/follow_requests.html"
     context_object_name = "requests"
 
@@ -335,7 +335,7 @@ class FollowRequestListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
         return context
 
 
-class BlockListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
+class BlockListView(RequirePenNameMixin, LoginRequiredMixin, ListView):
     template_name = "social/block_list.html"
     context_object_name = "blocks"
 
@@ -350,7 +350,7 @@ class BlockListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
         return context
 
 
-class MuteListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
+class MuteListView(RequirePenNameMixin, LoginRequiredMixin, ListView):
     template_name = "social/mute_list.html"
     context_object_name = "mutes"
 
@@ -364,7 +364,7 @@ class MuteListView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 def settings_view(request, pen_name):
     if request.method != "POST":
         form = PenNamePrivacyForm(instance=pen_name)
@@ -419,7 +419,7 @@ def settings_view(request, pen_name):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 def profile_settings_view(request, pen_name):
     if request.method == "POST":
         form = PenNameProfileForm(request.POST, instance=pen_name)
@@ -440,7 +440,7 @@ def profile_settings_view(request, pen_name):
     )
 
 
-class NotificationsView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
+class NotificationsView(RequirePenNameMixin, LoginRequiredMixin, ListView):
     template_name = "social/notifications.html"
     context_object_name = "requests"
 
@@ -492,7 +492,7 @@ class NotificationsView(SelectedPenNameMixin, LoginRequiredMixin, ListView):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 def inbox_list(request, actor_pen_name):
     last_read_subquery = ConversationParticipant.objects.filter(
         conversation=OuterRef("pk"), pen_name=actor_pen_name
@@ -577,7 +577,7 @@ def _get_conversation_detail_data(conversation, actor_pen_name):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 def inbox_detail(request, actor_pen_name, conv_id):
     conv = _get_conversation_or_404(conv_id, actor_pen_name)
     ConversationParticipant.objects.filter(
@@ -605,7 +605,7 @@ def inbox_detail(request, actor_pen_name, conv_id):
 @require_POST
 @ratelimit(key="user", rate="10/h", method="POST", block=True)
 @ratelimit(key="user", rate="50/d", method="POST", block=True)
-@with_selected_pen_name
+@require_pen_name
 def reply_message(request, actor_pen_name, conv_id):
     conv = _get_conversation_or_404(conv_id, actor_pen_name)
     form = MessageForm(request.POST)
@@ -650,7 +650,7 @@ def reply_message(request, actor_pen_name, conv_id):
 @login_required
 @ratelimit(key="user", rate="10/h", method="POST", block=True)
 @ratelimit(key="user", rate="50/d", method="POST", block=True)
-@with_selected_pen_name
+@require_pen_name
 def start_conversation(request, actor_pen_name, pen_name_slug):
     recipient = get_object_or_404(
         PenName, nickname=pen_name_slug, status=PenName.Status.ACTIVE
@@ -693,7 +693,7 @@ def start_conversation(request, actor_pen_name, pen_name_slug):
 # Explicit subscribe/unsubscribe to prevent race conditions on fast double-clicks.
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def subscribe_tag(request, actor_pen_name, tag):
     tag_obj = get_object_or_404(Tag, name=tag)
     TopicSubscription.objects.get_or_create(pen_name=actor_pen_name, tag=tag_obj)
@@ -707,7 +707,7 @@ def subscribe_tag(request, actor_pen_name, tag):
 
 @login_required
 @require_POST
-@with_selected_pen_name
+@require_pen_name
 def unsubscribe_tag(request, actor_pen_name, tag):
     tag_obj = get_object_or_404(Tag, name=tag)
     TopicSubscription.objects.filter(pen_name=actor_pen_name, tag=tag_obj).delete()

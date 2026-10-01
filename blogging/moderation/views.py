@@ -2,7 +2,7 @@ import json
 import logging
 
 import nh3
-from blogging_platform.utils import get_active_pen_name, with_selected_pen_name
+from blogging_platform.utils import get_active_pen_name, require_pen_name
 from blogging_services.models import Post
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -47,7 +47,7 @@ def _get_target_pen(target_type, target_id):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 @ratelimit(key="user", rate="10/d", method="POST", block=True)
 @ratelimit(key="ip", rate="30/d", method="POST", block=True)
 @require_http_methods(["GET", "POST"])
@@ -314,7 +314,7 @@ def _enrich_report_target(report):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 def my_reports(request, actor_pen_name):
     actor = actor_pen_name
     reports_qs = Report.objects.filter(reporter=actor).order_by("-created_at")[:50]

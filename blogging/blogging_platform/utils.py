@@ -2,13 +2,13 @@ import nh3
 from functools import wraps
 
 from django import forms
-from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import redirect, render
-from django.urls import reverse
 from django.utils.encoding import iri_to_uri
 from django.utils.http import url_has_allowed_host_and_scheme
 from users.models import PenName, UserProfile
+
+from .exceptions import PenNameRequired
 
 
 def safe_redirect(request, fallback="/"):
@@ -44,64 +44,35 @@ def get_active_pen_name_or_404(user):
     return pen_name
 
 
-def redirect_to_pen_create(request):
-    messages.info(request, "Create or select a pen name to continue.")
-    return redirect(f"{reverse('create_pen_name')}?next={request.path}")
+def _get_or_raise_pen(request):
+    pen_name = get_active_pen_name(request.user)
+    if pen_name is None:
+        raise PenNameRequired()
+    return pen_name
 
 
-def _resolve_selected_pen_name(request):
-    """Return the active pen name or None. Single fetch shared by guards below."""
-    return get_active_pen_name(request.user)
-
-
-def pen_required(view_func):
-    """Guard-only: anonymous passes through, authed users without a pen redirect."""
-
+def require_pen_name(view_func):
     @wraps(view_func)
     def wrapper(request, *args, **kwargs):
-        if request.user.is_authenticated and not _resolve_selected_pen_name(request):
-            return redirect_to_pen_create(request)
-        return view_func(request, *args, **kwargs)
-
-    return wrapper
-
-
-class PenRequiredMixin:
-    """Guard-only mixin for pages with public/anonymous access. Exposes selected_pen_name (None for anonymous)."""
-
-    selected_pen_name = None
-
-    def dispatch(self, request, *args, **kwargs):
-        resolved_pen_name = _resolve_selected_pen_name(request)
-        if request.user.is_authenticated and not resolved_pen_name:
-            return redirect_to_pen_create(request)
-        self.selected_pen_name = resolved_pen_name
-        return super().dispatch(request, *args, **kwargs)
-
-
-def with_selected_pen_name(view_func):
-    """Strict guard: injects actor_pen_name, redirects anyone without a pen (including anonymous)."""
-
-    @wraps(view_func)
-    def wrapper(request, *args, **kwargs):
-        actor_pen_name = _resolve_selected_pen_name(request)
-        if not actor_pen_name:
-            return redirect_to_pen_create(request)
+        actor_pen_name = _get_or_raise_pen(request)
         return view_func(request, actor_pen_name, *args, **kwargs)
 
     return wrapper
 
 
-class SelectedPenNameMixin:
-    """Strict mixin: requires a pen (including for anonymous), exposes self.selected_pen_name."""
-
+class OptionalPenNameMixin:
     selected_pen_name = None
 
     def dispatch(self, request, *args, **kwargs):
-        actor_pen_name = _resolve_selected_pen_name(request)
-        if not actor_pen_name:
-            return redirect_to_pen_create(request)
-        self.selected_pen_name = actor_pen_name
+        self.selected_pen_name = get_active_pen_name(request.user)
+        return super().dispatch(request, *args, **kwargs)
+
+
+class RequirePenNameMixin:
+    selected_pen_name = None
+
+    def dispatch(self, request, *args, **kwargs):
+        self.selected_pen_name = _get_or_raise_pen(request)
         return super().dispatch(request, *args, **kwargs)
 
 

@@ -1,8 +1,8 @@
 from blogging_platform.utils import (
-    PenRequiredMixin,
+    OptionalPenNameMixin,
     get_active_pen_name,
     safe_redirect,
-    with_selected_pen_name,
+    require_pen_name,
 )
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
@@ -37,7 +37,7 @@ from .utils import (
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 def index(request, actor_pen_name):
     selected_pen_name = actor_pen_name
     following_ids = list(
@@ -93,7 +93,7 @@ def index(request, actor_pen_name):
 
 
 @login_required
-@with_selected_pen_name
+@require_pen_name
 @ratelimit(key="user", rate="1/s", method="POST", block=True)
 @ratelimit(key="user", rate="20/m", method="POST", block=True)
 @ratelimit(key="user", rate="100/h", method="POST", block=True)
@@ -138,7 +138,7 @@ class TrendingTagsMixin:
         return context
 
 
-class TagFeedView(PenRequiredMixin, TrendingTagsMixin, ListView):
+class TagFeedView(OptionalPenNameMixin, TrendingTagsMixin, ListView):
     template_name = "blogging_services/tag_feed.html"
 
     def get_queryset(self):
@@ -161,7 +161,7 @@ class TagFeedView(PenRequiredMixin, TrendingTagsMixin, ListView):
         return context
 
 
-class TagListView(PenRequiredMixin, TrendingTagsMixin, ListView):
+class TagListView(OptionalPenNameMixin, TrendingTagsMixin, ListView):
     template_name = "blogging_services/tag_list.html"
     context_object_name = "tags"
 
@@ -184,7 +184,7 @@ class TagListView(PenRequiredMixin, TrendingTagsMixin, ListView):
         return context
 
 
-class PostListView(PenRequiredMixin, TrendingTagsMixin, ListView):
+class PostListView(OptionalPenNameMixin, TrendingTagsMixin, ListView):
     template_name = "blogging_services/posts/discover.html"
 
     def get_queryset(self):
