@@ -139,6 +139,7 @@ CACHES = {
         "LOCATION": "moderation",
     }
 }
+# TODO: Change from Redis to something else foss. Look into alternatives.
 # If REDIS_URL is set, use Redis instead (for prod Hetzner)
 if os.environ.get("REDIS_URL"):
     CACHES = {

@@ -425,6 +425,7 @@ class ReportAdmin(admin.ModelAdmin):
             {
                 "reports": queryset.select_related("reporter")[:50],
                 "queryset": queryset,
+                "total_selected": queryset.count(),
                 "opts": self.model._meta,
                 "title": title,
                 "action": request.POST.get("action"),

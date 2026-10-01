@@ -242,7 +242,6 @@ class PostDetailView(DetailView):
             slug=self.kwargs.get(self.slug_url_kwarg),
             pen_name__nickname=self.kwargs.get("pen_name_slug"),
         )
-        # PENDING_REVIEW hidden from everyone on public URL — only via admin change page.
         if post_obj.visibility == Post.Visibility.PENDING_REVIEW:
             raise Http404()
         is_private = post_obj.visibility == Post.Visibility.PRIVATE
@@ -258,7 +257,6 @@ class PostDetailView(DetailView):
         actor_pen_name = get_active_pen_name(self.request.user)
         if actor_pen_name and has_block_between(actor_pen_name, post_obj.pen_name):
             raise Http404("Not available")
-        # record view start for noscript fallback
         if actor_pen_name:
             cache.set(
                 f"view:start:{actor_pen_name.pk}:{post_obj.pk}",

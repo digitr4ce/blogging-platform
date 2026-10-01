@@ -1,12 +1,12 @@
 {% extends "admin/base_site.html" %}
 {% block content %}
-  <h1>{{ title }} — {{ queryset.count }} report(s)</h1>
+  <h1>{{ title }} — {{ total_selected }} report(s)</h1>
   <p>Selected reports:</p>
   <ul>
     {% for report in reports %}
       <li>{{ report.target_type }} {{ report.target_id|slice:":8" }} — {{ report.reason|truncatechars:80 }} (by {{ report.reporter }})</li>
     {% endfor %}
-    {% if queryset.count > 50 %}<li>… and {{ queryset.count|add:"-50" }} more</li>{% endif %}
+    {% if total_selected > 50 %}<li>… and {{ total_selected|add:"-50" }} more</li>{% endif %}
   </ul>
 
   <form method="post">
