@@ -3,7 +3,7 @@
   {{ block.super }}
   {% if show_edit_logged_button and not is_edit_logged %}
     <div class="security-edit-notice">
-      <p><strong>Security logged edit:</strong> This view is read-only. Use the button below to edit (superuser only, logged).</p>
+      <p><strong>Security logged edit:</strong> This view is read-only. Use the button below to edit (security logged).</p>
       <a href="{{ edit_logged_url }}" class="button security-edit-button">EDIT POST (security logged)</a>
     </div>
   {% endif %}
