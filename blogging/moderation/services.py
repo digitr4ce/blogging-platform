@@ -9,6 +9,28 @@ from moderation.models import ModerationSettings, PenNameReputation, PostView, R
 from social.models import Conversation, ConversationParticipant, Follow, Message
 from users.models import PenName
 
+# Maps each reportable target type to its model and block-check rule.
+# To support COMMENT later, add one entry here. `block_pen_attribute` is
+# the attribute on the target holding the pen to check blocks against,
+# `"self"` when the target itself is the pen, None when n/a.
+REPORT_TARGET_REGISTRY = {
+    Report.TargetType.POST: {
+        "model_class": Post,
+        "select_related_field": "pen_name",
+        "block_pen_attribute": "pen_name",
+    },
+    Report.TargetType.CONVERSATION: {
+        "model_class": Conversation,
+        "select_related_field": None,
+        "block_pen_attribute": None,
+    },
+    Report.TargetType.PEN_NAME: {
+        "model_class": PenName,
+        "select_related_field": None,
+        "block_pen_attribute": "self",
+    },
+}
+
 _STOPWORDS = {
     "the",
     "a",
