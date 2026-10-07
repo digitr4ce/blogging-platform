@@ -221,3 +221,17 @@ class ReportNotification(models.Model):
 
     def __str__(self):
         return f"Notification({self.pen_name_id} {self.result})"
+
+
+class HiddenQueue(Report):
+    class Meta:
+        proxy = True
+        verbose_name = "Hidden / Pending Review"
+        verbose_name_plural = "Hidden / Pending Review"
+
+
+class VisibleQueue(Report):
+    class Meta:
+        proxy = True
+        verbose_name = "Reported / Visible"
+        verbose_name_plural = "Reported / Visible"

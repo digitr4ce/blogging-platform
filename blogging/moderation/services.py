@@ -1,4 +1,5 @@
 import difflib
+import logging
 import re
 
 import nh3
@@ -7,9 +8,17 @@ from django.db.models import Count
 
 from blogging_services.models import Post
 from moderation.detectors import censor_score
-from moderation.models import ModerationSettings, PenNameReputation, PostView, Report
+from moderation.models import (
+    ModerationSettings,
+    PenNameReputation,
+    PostView,
+    Report,
+    ReportNotification,
+)
 from social.models import Conversation, ConversationParticipant, Follow, Message
 from users.models import PenName
+
+logger = logging.getLogger(__name__)
 
 REPORT_TARGET_REGISTRY = {
     Report.TargetType.POST: {
@@ -149,6 +158,56 @@ def update_reputation_on_moderation(pen_name, approved: bool):
         reputation_entry.score = max(0.0, reputation_entry.score - 0.15)
     reputation_entry.save(update_fields=["score"])
     return reputation_entry
+
+
+def is_post_above_hide_threshold(target_id, hide_score_threshold):
+    reported_post = fetch_report_target(Report.TargetType.POST, target_id)
+    if reported_post is None:
+        return None
+    return bayesian_ratio(reported_post) > hide_score_threshold
+
+
+def apply_report_visibility_action(report, visibility_action):
+    if report.target_type != Report.TargetType.POST:
+        return
+    if visibility_action not in ("approve", "hide"):
+        return
+    reported_post = fetch_report_target(report.target_type, report.target_id)
+    if reported_post is None:
+        return
+    if visibility_action == "approve":
+        reported_post.visibility = Post.Visibility.PUBLIC
+        reported_post.save(update_fields=["visibility"])
+        update_reputation_on_moderation(reported_post.pen_name, approved=True)
+        return
+    reported_post.visibility = Post.Visibility.PENDING_REVIEW
+    reported_post.save(update_fields=["visibility"])
+    update_reputation_on_moderation(reported_post.pen_name, approved=False)
+
+
+def send_reporter_notification(report, decision_label, solved_by_user):
+    try:
+        ReportNotification.objects.create(
+            pen_name=report.reporter,
+            report=report,
+            result=report.status,
+            notes=report.moderator_notes[:500],
+            solved_by=solved_by_user,
+        )
+    except Exception:
+        logger.exception(
+            "Failed to create ReportNotification for report %s",
+            report.pk,
+        )
+    try:
+        notify_reporter_via_inbox(
+            report, decision_label, report.moderator_notes, solved_by_user
+        )
+    except Exception:
+        logger.exception(
+            "Failed to send inbox notification for report %s",
+            report.pk,
+        )
 
 
 def fetch_report_target(target_type, target_id):
