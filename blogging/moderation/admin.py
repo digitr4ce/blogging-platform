@@ -413,7 +413,9 @@ class ReportAdmin(admin.ModelAdmin):
                         report.pk,
                     )
             count += 1
-        suffix = " + notified reporter(s) via inbox (Moderation Team)" if notify else ""
+        suffix = ""
+        if notify:
+            suffix = " + notified reporter(s) via inbox (Moderation Team)"
         self.message_user(
             request, f"{count} reports {status}{suffix}.", level=admin_messages.SUCCESS
         )
