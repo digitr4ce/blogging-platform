@@ -9,6 +9,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.contrib import messages as admin_messages
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.core.exceptions import ValidationError
 
 from blogging_services.models import Post
 from moderation.models import (
@@ -93,23 +94,7 @@ class ReportAdmin(admin.ModelAdmin):
         "created_at",
         "updated_at",
     )
-    fields = (
-        "id",
-        "reporter",
-        "target_type",
-        "target_id",
-        "target_url",
-        "target_snapshot",
-        "reason",
-        "status",
-        "auto_flagged",
-        "moderator_decision",
-        "moderator_notes",
-        "solved_by",
-        "solved_at",
-        "created_at",
-        "updated_at",
-    )
+    fields = readonly_fields
     actions = [
         "approve_reports",
         "hide_reports",
@@ -142,13 +127,15 @@ class ReportAdmin(admin.ModelAdmin):
                 target_link = reverse(
                     "admin:blogging_services_post_change", args=[post.pk]
                 )
-            except Exception:
+            except (Post.DoesNotExist, ValueError, ValidationError):
                 target_link = obj.target_url or ""
         elif obj.target_type == Report.TargetType.PEN_NAME:
             try:
-                pen_obj = PenName.objects.get(id=obj.target_id)
-                target_link = reverse("admin:users_penname_change", args=[pen_obj.pk])
-            except Exception:
+                pen_name_obj = PenName.objects.get(id=obj.target_id)
+                target_link = reverse(
+                    "admin:users_penname_change", args=[pen_name_obj.pk]
+                )
+            except (PenName.DoesNotExist, ValueError, ValidationError):
                 target_link = obj.target_url or ""
         SecurityLog.objects.create(
             actor=request.user,
@@ -168,11 +155,11 @@ class ReportAdmin(admin.ModelAdmin):
         self._log_report_delete(request, obj)
         return super().delete_model(request, obj)
 
+    @admin.display(description="ID")
     def short_id(self, obj):
         return str(obj.id)[:8]
 
-    short_id.short_description = "ID"
-
+    @admin.display(description="Target")
     def target_display(self, obj):
         if obj.target_type == Report.TargetType.POST:
             try:
@@ -195,49 +182,48 @@ class ReportAdmin(admin.ModelAdmin):
                     post.title[:40],
                     post.get_absolute_url(),
                 )
-            except Exception:
+            except (Post.DoesNotExist, ValueError, ValidationError):
                 return format_html("post #{}", str(obj.target_id)[:8])
         if obj.target_type == Report.TargetType.PEN_NAME:
             try:
-                pen = PenName.objects.get(id=obj.target_id)
-                return format_html("pen: {}", pen.nickname)
-            except Exception:
+                reported_pen_name = PenName.objects.get(id=obj.target_id)
+                return format_html("pen: {}", reported_pen_name.nickname)
+            except (PenName.DoesNotExist, ValueError, ValidationError):
                 return format_html("pen #{}", str(obj.target_id)[:8])
         if obj.target_type == Report.TargetType.CONVERSATION:
             return format_html("conv #{}", str(obj.target_id)[:8])
         return str(obj.target_id)[:8]
 
-    target_display.short_description = "Target"
-
+    @admin.display(description="Reports on this target", ordering="target_id")
     def reports_on_target(self, obj):
-        qs = Report.objects.filter(
+        target_pending_reports = Report.objects.filter(
             target_type=obj.target_type,
             target_id=str(obj.target_id),
             status=Report.Status.PENDING,
         )
-        total = qs.count()
-        distinct = qs.values("reporter").distinct().count()
-        auto_cnt = qs.filter(auto_flagged=True).count()
-        community_cnt = total - auto_cnt
-        if total == 0:
+        total_report_count = target_pending_reports.count()
+        if total_report_count == 0:
             return "-"
-        if auto_cnt and community_cnt == 0:
+        distinct_reporter_count = (
+            target_pending_reports.values("reporter").distinct().count()
+        )
+        auto_flagged_count = target_pending_reports.filter(auto_flagged=True).count()
+        community_count = total_report_count - auto_flagged_count
+        if auto_flagged_count and community_count == 0:
             return "Auto-flagged by system — no community reports"
-        if auto_cnt:
-            return f"{community_cnt} community + {auto_cnt} auto (total {total} from {distinct} pen(s))"
-        if distinct == 1 and total == 1:
+        if auto_flagged_count:
+            return f"{community_count} community + {auto_flagged_count} auto (total {total_report_count} from {distinct_reporter_count} pen(s))"
+        if distinct_reporter_count == 1 and total_report_count == 1:
             return "1 report from 1 pen — no dedup yet"
-        return f"{total} submissions from {distinct} pen(s) on this {obj.target_type}"
+        return f"{total_report_count} submissions from {distinct_reporter_count} pen(s) on this {obj.target_type}"
 
-    reports_on_target.short_description = "Reports on this target"
-    reports_on_target.admin_order_field = "target_id"
-
+    @admin.display(description="What to do")
     def signal_display(self, obj):
         if obj.target_type != Report.TargetType.POST:
             return mark_safe('<span class="signal-muted">— not a post</span>')
         try:
             post = Post.objects.get(id=obj.target_id)
-        except Exception:
+        except (Post.DoesNotExist, ValueError, ValidationError):
             return "-"
         if obj.auto_flagged:
             return mark_safe(
@@ -261,54 +247,49 @@ class ReportAdmin(admin.ModelAdmin):
             return mark_safe(
                 '<span class="signal-success"><b>Stays visible</b> — no community reports (only system auto-flag if any). Awaiting community signal.</span>'
             )
-        reading = estimate_reading_time(getattr(post, "content", "") or "")
-        dwell_needed = int(reading * moderation_settings.dwell_fraction)
-        interacting = 0
-        try:
-            interacting_ids = set()
-            for post_view_row in PostView.objects.filter(
-                post=post, is_noscript=False
-            ).values("pen_name_id", "dwell_seconds"):
-                if post_view_row["dwell_seconds"] >= dwell_needed:
-                    interacting_ids.add(post_view_row["pen_name_id"])
-            interacting_ids |= set(
-                Follow.objects.filter(following=post.pen_name).values_list(
-                    "follower_id", flat=True
-                )
+        reading_time_seconds = estimate_reading_time(getattr(post, "content", "") or "")
+        dwell_needed_seconds = int(
+            reading_time_seconds * moderation_settings.dwell_fraction
+        )
+        interacting_pen_ids = set(
+            PostView.objects.filter(
+                post=post, is_noscript=False, dwell_seconds__gte=dwell_needed_seconds
+            ).values_list("pen_name_id", flat=True)
+        ) | set(
+            Follow.objects.filter(following=post.pen_name).values_list(
+                "follower_id", flat=True
             )
-            interacting = len(interacting_ids)
-        except Exception:
-            logger.warning("Could not compute interacting readers for post %s", post.id)
-        if interacting < moderation_settings.min_interactions:
+        )
+        interacting_reader_count = len(interacting_pen_ids)
+        if interacting_reader_count < moderation_settings.min_interactions:
             return format_html(
                 '<span class="signal-muted">Needs {} readers (now {}) — {} report(s) from {} pen(s). <b>Stays visible</b> — not enough signal yet.</span>',
                 moderation_settings.min_interactions,
-                interacting,
+                interacting_reader_count,
                 total,
                 distinct,
             )
-        ratio = bayesian_ratio(post)
-        needed = f"{moderation_settings.threshold * 100:.0f}%"
-        if ratio > moderation_settings.threshold and distinct >= 3:
+        hide_ratio = bayesian_ratio(post)
+        needed_percent = f"{moderation_settings.threshold * 100:.0f}%"
+        hide_ratio_percent = f"{hide_ratio * 100:.1f}%"
+        if hide_ratio > moderation_settings.threshold and distinct >= 3:
             return format_html(
                 '<span class="signal-danger"><b>Would hide</b> — {} reports from {} pens / {} readers ({}). Bayesian {} &gt; {} and ≥3 reporters.</span>',
                 total,
                 distinct,
-                interacting,
-                needed,
-                f"{ratio * 100:.1f}%",
-                needed,
+                interacting_reader_count,
+                needed_percent,
+                hide_ratio_percent,
+                needed_percent,
             )
         return format_html(
             '<span class="signal-success"><b>Stays visible</b> — {} reports from {} pens / {} readers (needs {} to hide, ≥3 reporters). Bayesian {}.</span>',
             total,
             distinct,
-            interacting,
-            needed,
-            f"{ratio * 100:.1f}%",
+            interacting_reader_count,
+            needed_percent,
+            hide_ratio_percent,
         )
-
-    signal_display.short_description = "What to do"
 
     def _set_reports(
         self,
@@ -321,6 +302,9 @@ class ReportAdmin(admin.ModelAdmin):
         notes="",
     ):
         count = 0
+        resolved_at = timezone.now()
+        decision_labels = dict(Report.ModerationDecision.choices)
+        status_labels = dict(Report.Status.choices)
         for report in queryset.select_related("reporter"):
             if (
                 report.status != Report.Status.PENDING
@@ -328,7 +312,7 @@ class ReportAdmin(admin.ModelAdmin):
             ):
                 continue
             report.status = status
-            report.solved_at = timezone.now()
+            report.solved_at = resolved_at
             report.solved_by = request.user
             if decision:
                 report.moderator_decision = decision
@@ -348,35 +332,39 @@ class ReportAdmin(admin.ModelAdmin):
             )
             if report.target_type == Report.TargetType.POST:
                 try:
-                    post = Post.objects.get(id=report.target_id)
-                except Exception:
-                    post = None
-                if post:
+                    moderated_post = Post.objects.get(id=report.target_id)
+                except (Post.DoesNotExist, ValueError, ValidationError):
+                    moderated_post = None
+                if moderated_post:
                     if visibility_action == "approve":
-                        post.visibility = Post.Visibility.PUBLIC
-                        post.save(update_fields=["visibility"])
-                        update_reputation_on_moderation(post.pen_name, approved=True)
+                        moderated_post.visibility = Post.Visibility.PUBLIC
+                        moderated_post.save(update_fields=["visibility"])
+                        update_reputation_on_moderation(
+                            moderated_post.pen_name, approved=True
+                        )
                     elif visibility_action == "hide":
-                        post.visibility = Post.Visibility.PENDING_REVIEW
-                        post.save(update_fields=["visibility"])
-                        update_reputation_on_moderation(post.pen_name, approved=False)
+                        moderated_post.visibility = Post.Visibility.PENDING_REVIEW
+                        moderated_post.save(update_fields=["visibility"])
+                        update_reputation_on_moderation(
+                            moderated_post.pen_name, approved=False
+                        )
             # Build link to target for audit
             target_link = report.target_url or ""
             if report.target_type == Report.TargetType.POST:
                 try:
-                    post = Post.objects.get(id=report.target_id)
+                    linked_post = Post.objects.get(id=report.target_id)
                     target_link = reverse(
-                        "admin:blogging_services_post_change", args=[post.pk]
+                        "admin:blogging_services_post_change", args=[linked_post.pk]
                     )
-                except Exception:
+                except (Post.DoesNotExist, ValueError, ValidationError):
                     target_link = report.target_url
             elif report.target_type == Report.TargetType.PEN_NAME:
                 try:
-                    pen_obj = PenName.objects.get(id=report.target_id)
+                    linked_pen_name = PenName.objects.get(id=report.target_id)
                     target_link = reverse(
-                        "admin:users_penname_change", args=[pen_obj.pk]
+                        "admin:users_penname_change", args=[linked_pen_name.pk]
                     )
-                except Exception:
+                except (PenName.DoesNotExist, ValueError, ValidationError):
                     target_link = report.target_url
             SecurityLog.objects.create(
                 actor=request.user,
@@ -387,9 +375,9 @@ class ReportAdmin(admin.ModelAdmin):
                 target_url=target_link[:512],
             )
             if notify:
-                decision_label = dict(Report.ModerationDecision.choices).get(
+                decision_label = decision_labels.get(
                     report.moderator_decision, ""
-                ) or dict(Report.Status.choices).get(status, status)
+                ) or status_labels.get(status, status)
                 try:
                     ReportNotification.objects.create(
                         pen_name=report.reporter,
@@ -526,6 +514,7 @@ class HiddenQueueAdmin(ReportAdmin):
                 visibility=Post.Visibility.PENDING_REVIEW
             ).values_list("id", flat=True)
         )
+        hide_threshold = ModerationSettings.get_solo().threshold
         matching_report_ids = []
         for report in pending_reports:
             if report.auto_flagged or (
@@ -536,13 +525,10 @@ class HiddenQueueAdmin(ReportAdmin):
             else:
                 if report.target_type == Report.TargetType.POST:
                     try:
-                        post = Post.objects.get(id=report.target_id)
-                        if (
-                            bayesian_ratio(post)
-                            > ModerationSettings.get_solo().threshold
-                        ):
+                        queued_post = Post.objects.get(id=report.target_id)
+                        if bayesian_ratio(queued_post) > hide_threshold:
                             matching_report_ids.append(report.pk)
-                    except Exception:
+                    except (Post.DoesNotExist, ValueError, ValidationError):
                         logger.debug(
                             "Skipping hidden-queue report %s with missing post %s",
                             report.pk,
@@ -566,6 +552,7 @@ class VisibleQueueAdmin(ReportAdmin):
                 visibility=Post.Visibility.PENDING_REVIEW
             ).values_list("id", flat=True)
         )
+        hide_threshold = ModerationSettings.get_solo().threshold
         matching_report_ids = []
         for report in base_reports:
             if (
@@ -575,10 +562,10 @@ class VisibleQueueAdmin(ReportAdmin):
                 continue
             if report.target_type == Report.TargetType.POST:
                 try:
-                    post = Post.objects.get(id=report.target_id)
-                    if bayesian_ratio(post) > ModerationSettings.get_solo().threshold:
+                    queued_post = Post.objects.get(id=report.target_id)
+                    if bayesian_ratio(queued_post) > hide_threshold:
                         continue
-                except Exception:
+                except (Post.DoesNotExist, ValueError, ValidationError):
                     logger.debug(
                         "Keeping visible-queue report %s with missing post %s",
                         report.pk,
