@@ -1,7 +1,4 @@
-from blogging_platform.utils import (
-    get_active_pen_name,
-    get_active_pen_name_or_404,
-)
+from blogging_platform.utils import get_active_pen_name
 from django.db.models import Count
 from django.utils import timezone
 from social.models import (
@@ -17,7 +14,7 @@ from social.models import (
 )
 from users.models import PenName, UserProfile
 
-from blogging_services.models import Post
+from .models import Post
 
 
 def exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode=None):
@@ -34,7 +31,16 @@ def exclude_blocked_muted(queryset, actor, field="pen_name_id__in", mode=None):
 
 
 def get_follow_context(user, target_pen_name):
-    selected = get_active_pen_name_or_404(user)
+    selected = get_active_pen_name(user)
+    if not selected:
+        return {
+            "is_self": False,
+            "is_blocked": False,
+            "is_muted": False,
+            "is_following": False,
+            "is_pending": False,
+            "can_message": False,
+        }
     profile = UserProfile.objects.get(user=user)
     if (
         str(target_pen_name.pk) in (profile.pen_name_ids or [])
@@ -87,6 +93,7 @@ def get_visible_posts(user):
             published_at__lte=timezone.now(),
             pen_name__status=PenName.Status.ACTIVE,
         )
+        .exclude(visibility=Post.Visibility.PENDING_REVIEW)
     )
     if not user or not user.is_authenticated:
         return base.filter(visibility=Post.Visibility.PUBLIC)

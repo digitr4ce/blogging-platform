@@ -19,21 +19,21 @@ class FollowAdmin(admin.ModelAdmin):
     list_display = ("follower", "following", "created_at")
     list_filter = ("created_at",)
 
+    @staticmethod
+    def _delete_accepted_requests(follower, following):
+        FollowRequest.objects.filter(
+            requester=follower,
+            target=following,
+            status=FollowRequest.Status.ACCEPTED,
+        ).delete()
+
     def delete_queryset(self, request, queryset):
         for follow in queryset:
-            FollowRequest.objects.filter(
-                requester=follow.follower,
-                target=follow.following,
-                status=FollowRequest.Status.ACCEPTED,
-            ).delete()
+            self._delete_accepted_requests(follow.follower, follow.following)
         super().delete_queryset(request, queryset)
 
     def delete_model(self, request, obj):
-        FollowRequest.objects.filter(
-            requester=obj.follower,
-            target=obj.following,
-            status=FollowRequest.Status.ACCEPTED,
-        ).delete()
+        self._delete_accepted_requests(obj.follower, obj.following)
         super().delete_model(request, obj)
 
 
@@ -82,18 +82,29 @@ class MuteAdmin(admin.ModelAdmin):
     search_fields = ("muter__nickname", "muted__nickname")
 
 
+class HiddenFromAdminMixin:
+    def has_module_permission(self, request):
+        return False
+
+    def has_view_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Conversation)
-class ConversationAdmin(admin.ModelAdmin):
+class ConversationAdmin(HiddenFromAdminMixin, admin.ModelAdmin):
     list_display = ("id", "subject", "created_at", "updated_at")
     search_fields = ("subject",)
 
 
 @admin.register(ConversationParticipant)
-class ConversationParticipantAdmin(admin.ModelAdmin):
+class ConversationParticipantAdmin(HiddenFromAdminMixin, admin.ModelAdmin):
     list_display = ("conversation", "pen_name", "last_read_at")
 
 
 @admin.register(Message)
-class MessageAdmin(admin.ModelAdmin):
+class MessageAdmin(HiddenFromAdminMixin, admin.ModelAdmin):
     list_display = ("id", "conversation", "sender", "created_at")
-    readonly_fields = ("body",)
+    exclude = ("body",)
+
+    def has_change_permission(self, request, obj=None):
+        return False

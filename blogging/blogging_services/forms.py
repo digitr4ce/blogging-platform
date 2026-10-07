@@ -50,7 +50,7 @@ class PostForm(forms.ModelForm):
             stripped = tag_text.strip()
             if not stripped:
                 continue
-            slug = slugify(stripped).lower()[:64]
+            slug = slugify(stripped)[:64]
             if not slug:
                 continue
             tags.append(slug)
@@ -59,9 +59,7 @@ class PostForm(forms.ModelForm):
     def save(self, commit=True):
         post = super().save(commit=commit)
         tag_names = self.cleaned_data.get("tags", [])
-        tags_to_create = []
-        for tag_name in tag_names:
-            tags_to_create.append(Tag(name=tag_name))
+        tags_to_create = [Tag(name=tag_name) for tag_name in tag_names]
         Tag.objects.bulk_create(tags_to_create, ignore_conflicts=True)
         post.tags.set(Tag.objects.filter(name__in=tag_names))
         Tag.objects.filter(posttag__isnull=True).delete()
@@ -70,11 +68,13 @@ class PostForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["slug"].required = False
-        self.fields["slug"].help_text = (
-            "Leave blank to auto-generate from title (unique per pen name)."
-        )
+        self.fields[
+            "slug"
+        ].help_text = "Leave blank to auto-generate from title (unique per pen name)."
         self.fields["published_at"].required = False
-        self.fields["published_at"].help_text = (
+        self.fields[
+            "published_at"
+        ].help_text = (
             "Leave blank for draft (not visible) or set future date for scheduling."
         )
         if self.instance and self.instance.pk:

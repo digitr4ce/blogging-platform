@@ -2,13 +2,13 @@
 {% block title %}Inbox - {{ pen_name.display_nickname }}{% endblock %}
 {% block content %}
   <h1>Inbox for {{ pen_name.display_nickname }}</h1>
-  {% for item in conversations %}
+  {% for inbox_entry in conversations %}
     <div>
-      <a href="{% url 'social:inbox_detail' item.conversation.pk %}">{{ item.conversation.subject|default:"(no subject)" }}</a>
-      - with {% for p in item.others %}{{ p.display_nickname }}{% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}
-      - {{ item.conversation.updated_at|date:"M j, Y H:i" }}
-      {% if item.unread %}<strong>({{ item.unread }} new)</strong>{% endif %}
-      {% if item.last_message %}<p><small>{{ item.last_message.sender.display_nickname }}: {{ item.last_message.body|truncatechars:80 }}</small></p>{% endif %}
+      <a href="{% url 'social:inbox_detail' inbox_entry.conversation.pk %}">{{ inbox_entry.conversation.subject|default:"(no subject)" }}</a>
+      - with {% for other_pen_name in inbox_entry.others %}{{ other_pen_name.display_nickname }}{% if not forloop.last %}, {% endif %}{% empty %}-{% endfor %}
+      - {{ inbox_entry.conversation.updated_at|date:"M j, Y H:i" }}
+      {% if inbox_entry.unread %}<strong>({{ inbox_entry.unread }} new)</strong>{% endif %}
+      {% if inbox_entry.last_message %}<p><small>{{ inbox_entry.last_message.sender.display_nickname }}: {{ inbox_entry.last_message.body|truncatechars:80 }}</small></p>{% endif %}
     </div>
   {% empty %}
     <p>No conversations yet.</p>

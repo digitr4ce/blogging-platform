@@ -9,7 +9,11 @@
 {% endblock %}
 {% block content %}
     <h1>Blog Detail</h1>
-    <article>
+    {# TODO: dwell tracking adds constant client work and misses users without JS. Consider a more robust user reputation system instead. #}
+    <article
+        x-data="dwellTracker('{% url 'moderation:view_beacon' post_id=object.id %}', '{{ csrf_token }}')"
+        x-init="init()"
+    >
         <h2>{{ object.title }}</h2>
         <p>
             <small>
@@ -35,6 +39,10 @@
         {% endif %}
         <p><em>{{ object.description }}</em></p>
         <div>{{ object.content|safe }}</div>
+        {% if user.is_authenticated %}
+            <p><a href="{% url 'moderation:report_target' target_type='post' target_id=object.id %}">Report this post</a></p>
+        {% endif %}
+        <noscript><img src="{% url 'moderation:view_beacon' post_id=object.id %}?noscript=1" alt="" width="1" height="1" /></noscript>
         <footer>
             <small>
                 Published <time datetime="{{ object.published_at|date:'c' }}">{{ object.published_at|date:"F j, Y \a\t H:i" }}</time>
@@ -43,4 +51,8 @@
             </small>
         </footer>
     </article>
+{% endblock %}
+{% block extra_js %}
+    {% load static %}
+    <script src="{% static 'blogging_services/dwell.js' %}"></script>
 {% endblock %}

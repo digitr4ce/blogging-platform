@@ -1,0 +1,15 @@
+{% extends "admin/change_form.html" %}
+{% block object-tools %}
+  {{ block.super }}
+  {% if show_edit_logged_button and not is_edit_logged %}
+    <div class="security-edit-notice">
+      <p><strong>Security logged edit:</strong> This view is read-only. Use the button below to edit (security logged).</p>
+      <a href="{{ edit_logged_url }}" class="button security-edit-button">EDIT POST (security logged)</a>
+    </div>
+  {% endif %}
+  {% if is_edit_logged %}
+    <div class="security-edit-active">
+      <p><strong>Editing via security-logged mode</strong> — save will create SecurityLog + LogEntry.</p>
+    </div>
+  {% endif %}
+{% endblock %}

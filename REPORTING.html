@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>REPORTING — Moderation Plan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@400;700;900&family=JetBrains+Mono:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+    <style>
+      :root { --bg:#0a0d10; --surface:#14181d; --raised:#1a2025; --border:#2a3138; --border-strong:#3a434c; --text:#e8e4d8; --dim:#8d959e; --amber:#ffb627; --amber-dim:#c98e1c; --red:#ff4a3a; --green:#3ddc97; --display:"Big Shoulders Stencil Display",Impact,sans-serif; --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; }
+      *{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:14px;line-height:1.6}
+      body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background-image:linear-gradient(rgba(255,182,39,0.03)1px,transparent 1px),linear-gradient(90deg,rgba(255,182,39,0.03)1px,transparent 1px);background-size:48px 48px}
+      .shell{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:240px 1fr;gap:0;position:relative;z-index:1}
+      .shell>main{padding:0 48px 120px;max-width:1000px}
+      @media(max-width:900px){.shell{grid-template-columns:1fr}.rail{position:static!important;height:auto!important;border-right:none!important}.shell>main{padding:0 20px 80px}}
+      .rail{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);padding:24px 18px;font-size:12px}
+      .rail h4{letter-spacing:0.08em;font-size:11px;color:var(--amber);margin:0 0 10px;text-transform:uppercase;font-weight:700}
+      .rail .meta{display:grid;grid-template-columns:60px 1fr;gap:4px 12px;margin-bottom:22px}
+      .rail .meta dt{color:var(--dim);text-transform:uppercase;font-size:10px;letter-spacing:.1em}
+      .rail .meta dd{margin:0;color:var(--text);word-break:break-all}
+      .rail .status{margin-bottom:22px;padding:7px 10px;background:var(--raised);border-left:3px solid var(--amber);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+      .rail ol{list-style:none;padding:0;margin:0}.rail ol li a{display:block;color:var(--dim);text-decoration:none;font-size:13px;padding:5px 0 5px 10px;border-left:2px solid transparent}
+      .rail ol li a:hover{color:var(--text);border-left-color:var(--amber)}
+      .header{border:none;background:none;border-bottom:1px solid var(--border);padding:40px 0 20px;margin:0 0 32px}
+      .badge{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:4px;background:rgba(240,180,41,.12);color:var(--amber);border:1px solid rgba(240,180,41,.3)}
+      .header .ticket-row{font-size:12px;letter-spacing:.18em;color:var(--amber);text-transform:uppercase;margin:14px 0 4px}
+      .header h1{font-weight:700;font-size:30px;line-height:1.15;margin:0 0 10px}
+      .header .sub{font-size:12px;color:var(--dim);letter-spacing:.04em}
+      .doc{font-size:14px}.doc h2{font-weight:600;font-size:22px;color:var(--text);margin:44px 0 14px;padding-top:18px;border-top:1px solid var(--border)}
+      .doc h2:first-of-type{border-top:none;padding-top:0;margin-top:8px}
+      .doc h3{font-weight:600;font-size:16px;margin:26px 0 10px;color:#6ea8fe}
+      .doc h4{font-family:var(--mono);font-weight:700;font-size:13px;margin:20px 0 8px;color:var(--text)}
+      .doc p{margin:8px 0 14px;color:#cdd3dd}.doc a{color:var(--amber);text-decoration:underline dotted;text-underline-offset:3px}
+      .doc ul,.doc ol{padding-left:22px;margin:8px 0 16px}.doc li{margin:4px 0;color:#cdd3dd}.doc strong{color:var(--amber);font-weight:700}
+      .doc blockquote{margin:16px 0;padding:8px 16px;border-left:3px solid var(--amber);background:var(--surface);color:var(--dim);font-size:13px}
+      .doc table{width:100%;border-collapse:collapse;margin:12px 0 20px;font-size:12px}
+      .doc th,.doc td{padding:6px 10px;border:1px solid var(--border);text-align:left;vertical-align:top}
+      .doc th{background:var(--raised);color:var(--amber);letter-spacing:.1em;text-transform:uppercase;font-size:11px}
+      .doc tr:nth-child(even) td{background:rgba(255,255,255,0.015)}
+      .doc code:not(pre code){font-family:var(--mono);font-size:12px;background:var(--raised);color:var(--amber);padding:1px 6px;border:1px solid var(--border);border-radius:2px}
+      .doc pre{margin:12px 0;background:#0d1117!important;border:1px solid #30363d;border-left:3px solid var(--amber-dim);border-radius:6px;padding:16px;overflow-x:auto;font-size:13px;line-height:1.45}
+      .doc pre code{background:none!important;padding:0;color:#e6edf3;font-family:var(--mono)!important;font-size:12.5px;line-height:1.45;tab-size:2}
+      code.ts-diff{display:block}.diff-line{display:block;margin:0 -16px;padding:0 16px;white-space:pre}.diff-gutter{display:inline-block;width:1.5em;text-align:center;color:#6e7681;user-select:none}
+      .diff-add{background:rgba(46,160,67,.15)}.diff-add .diff-gutter{color:#3fb950}.diff-del{background:rgba(248,81,73,.18)}.diff-del .diff-gutter{color:#f85149}
+      .change-block{margin:28px 0;border:1px solid var(--border-strong);border-left:4px solid var(--amber);background:linear-gradient(180deg,var(--surface)0%,rgba(20,24,29,0.4)100%);padding:16px 20px 20px;position:relative}
+      .change-block::before{content:attr(data-tag);position:absolute;top:-10px;left:16px;background:var(--amber);color:#000;font-family:var(--display);font-weight:900;font-size:11px;letter-spacing:.2em;padding:2px 10px;text-transform:uppercase}
+      .change-block h3{margin-top:8px;color:var(--text);font-size:14px;letter-spacing:.04em}
+      .change-block h3 code{font-size:14px;background:transparent;border:none;color:var(--amber);padding:0}
+      .mermaid{background:var(--surface);border:1px solid var(--border);padding:16px;margin:16px 0;text-align:center;overflow-x:auto}
+      .change-block .mermaid{background:linear-gradient(180deg,#0e1820 0%,#0a1014 100%);border:1px solid #2a3540;border-left:3px solid #ff6ec7;padding:32px 24px 24px;position:relative;overflow:hidden}
+      .doc code.code-ref{cursor:pointer;border-color:var(--amber)!important;color:var(--amber)!important;position:relative;padding-right:16px!important}
+      .doc code.code-ref::after{content:"⊕";position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:9px;color:var(--amber);opacity:.7}
+      .doc code.code-ref:hover{background:var(--amber)!important;color:#000!important}
+      #fs-wrap{display:grid;grid-template-columns:260px 1fr;gap:0;border:1px solid var(--border);background:var(--surface);border-radius:4px;overflow:hidden;margin:16px 0 28px}
+      #fs-wrap .tree-pane{border-right:1px solid var(--border);padding:14px 10px;background:var(--raised);max-height:660px;overflow:auto}
+      #fs-wrap .tree,#fs-wrap .tree ul{list-style:none;margin:0;padding:0}#fs-wrap .tree ul{padding-left:14px;border-left:1px solid var(--border);margin-left:5px}
+      #fs-wrap .tree li{font:12px/1.9 var(--mono);white-space:nowrap}#fs-wrap .tree li.d{color:var(--amber-dim);font-weight:700}
+      #fs-wrap .tree li.f{color:#6a7079;padding-left:4px}#fs-wrap .tree li.chg{color:var(--amber);background:rgba(255,182,39,0.07);cursor:pointer;border-radius:2px;padding-right:6px}
+      #fs-wrap .tree li.chg:hover{background:rgba(255,182,39,0.16)}#fs-wrap .tree li.chg.active{background:var(--amber);color:#000;font-weight:700}
+      #fs-wrap .tree li.done{color:var(--green);cursor:pointer}#fs-wrap .tree li.ctx{color:#565d65;font-style:italic}
+      #fs-wrap .diff-pane{padding:0;min-width:0}#fs-wrap .diff-head{padding:10px 14px;border-bottom:1px solid var(--border);background:var(--raised);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+      #fs-wrap .diff-head .pth{font:12px var(--mono);color:var(--text);word-break:break-all}
+      #fs-wrap .diff-head .tg{font:10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--amber);border:1px solid var(--amber-dim);border-radius:3px;padding:2px 7px}
+      #fs-wrap .fs-toggle{display:flex}#fs-wrap .fs-toggle .ba-tab{flex:none;padding:4px 12px;font-size:11px;letter-spacing:.12em;border:1px solid var(--border);background:var(--surface);color:var(--dim);cursor:pointer}
+      #fs-wrap .fs-toggle .ba-tab.active{background:var(--amber);color:#000}
+      #fs-wrap .fs-panels{position:relative}#fs-wrap .fs-panel{display:none;max-height:660px;overflow:auto}#fs-wrap .fs-panel.active{display:block}
+      #fs-wrap .ln{font:12px/1.55 var(--mono);padding:0 12px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid transparent;color:#c8c2b6}
+      #fs-wrap .ln.del{background:rgba(255,74,58,0.12);border-left-color:var(--red)}#fs-wrap .ln.add{background:rgba(61,220,151,0.12);border-left-color:var(--green)}#fs-wrap .ln.ctx{color:#8d959e}
+      #fs-wrap .empty{padding:40px 20px;color:var(--dim);text-align:center;font:13px var(--mono)}
+      #fs-wrap .legend{font:11px var(--mono);color:var(--dim);margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+      @media(max-width:900px){#fs-wrap{grid-template-columns:1fr}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<script>mermaid.initialize({startOnLoad:true,theme:'dark'})</script>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail">
+    <h4>Task</h4>
+    <dl class="meta">
+      <dt>Ticket</dt><dd>REPORTING</dd>
+      <dt>Author</dt><dd>OpenCode · Muse Spark</dd>
+      <dt>Launch</dt><dd>2026-09-24</dd>
+    </dl>
+    <div class="status">Awaiting Approval — build unlocked</div>
+    <h4>Index</h4>
+    <ol id="toc">
+      <li><a href="#s1">1. Mission Directive</a></li>
+      <li><a href="#s2">2. Reuse Audit</a></li>
+      <li><a href="#s3">3. Architecture</a></li>
+      <li><a href="#s4">4. Code Changes</a></li>
+      <li><a href="#s5">5. Rate Limits & Caching</a></li>
+      <li><a href="#s6">6. Reading Time</a></li>
+      <li><a href="#s7">7. Acceptance Criteria</a></li>
+      <li><a href="#s8">8. Risks & Open Questions</a></li>
+      <li><a href="#s9">9. File System</a></li>
+    </ol>
+  </aside>
+  <main>
+    <div class="header">
+      <span class="badge">REPORTING · Awaiting Approval</span>
+      <div class="ticket-row">REPORTING — Moderation & Trust</div>
+      <h1>Reporting, Auto-Moderation & Fair Rate Limits</h1>
+      <div class="sub">OpenCode · Muse Spark · 2026-09-24 · Django 6.1 · better-profanity + django-ratelimit already added</div>
+    </div>
+    <article class="doc" id="doc">
+
+      <h2 id="s1">1. Mission Directive</h2>
+      <p>Users can report <strong>post | conversation | pen_name</strong> (and future <code>comment</code> as TODO) per-<code>PenName</code> via <code>report/&lt;type&gt;/&lt;uuid&gt;/</code>. Each report is its own row in a single <code>Report</code> table, but the Django Admin queue <strong>dedupes by target</strong> so moderators see <code>count distinct reporters</code>, reasons and snapshots grouped per post. Posts stay visible until a <strong>configurable Bayesian threshold</strong> (default ~30% with 10-interaction gate + 1/3 dwell) or a word-list auto-queue fires, then flip to <code>Post.visibility=PENDING_REVIEW</code> hidden from feeds until a human <code>approve/hide/dismiss</code>. Hidden <code>PenNameReputation(0-1)</code> biases sensitivity. All thresholds live in a singleton <code>ModerationSettings</code> editable only by <code>is_superuser</code> onboarding — open-source but instance-specific so leaking the code does not leak the tuned values. Fair <code>django-ratelimit</code> on every write + lightweight cache dwell tracking keeps the cheapest Hetzner CX11 (1 vCPU, 2 GB) serving 500 MAU without meltdown.</p>
+
+      <h2 id="s2">2. Reuse Audit</h2>
+      <h3>Existing code I can extend</h3>
+      <table>
+        <thead><tr><th>Symbol / File</th><th>Location</th><th>Reuse Strategy</th></tr></thead>
+        <tbody>
+          <tr><td><code>PenName / User(is_staff/is_superuser) / SecurityLog</code></td><td><code>users/models.py:33,29,102</code></td><td><code>Report.reporter FK PenName CASCADE</code>, <code>solved_by FK User SET_NULL</code>, mirror <code>SecurityLog(action="report_created")</code></td></tr>
+          <tr><td><code>Post.Visibility / ProseEditorField(sanitize=True)</code></td><td><code>blogging_services/models.py:9,29</code></td><td>Add <code>PENDING_REVIEW</code>, reuse <code>sanitize_and_validate</code> at <code>blogging_platform/utils.py:43</code> (<code>nh3.clean</code>) before censor scoring</td></tr>
+          <tr><td><code>PenNameAdmin.reveal_and_ban_owner / SecurityLogAdmin / PostAdmin hide/show</code></td><td><code>users/admin.py:42,133</code> / <code>blogging_services/admin.py:6</code></td><td>Template for <code>ReportAdmin</code> actions + superuser gate (<code>get_actions</code> delete if not superuser)</td></tr>
+          <tr><td><code>with_selected_pen_name / get_active_pen_name_or_404</code></td><td><code>social/utils.py:6</code> / <code>blogging_platform/utils.py:25</code></td><td>Guard every <code>report/&lt;type&gt;/&lt;uuid&gt;/</code> — same contract as <code>can_message</code> at <code>social/models.py:340</code></td></tr>
+          <tr><td><code>has_block_between / blocked_ids_for_pen_name / FollowRequest(backoff 15*attempt)</code></td><td><code>social/models.py:123,159</code></td><td><code>can_report</code> block 404, rate-limit prior art pattern for report throttle</td></tr>
+          <tr><td><code>better-profanity / nh3 / django-ratelimit</code></td><td><code>pyproject.toml</code> (now added by you)</td><td>No new packages — wire directly in <code>moderation/detectors.py</code></td></tr>
+        </tbody>
+      </table>
+      <h3>Files I read to verify</h3>
+      <ul>
+        <li><code>users/models.py:1-131</code> — no <code>Report/PenNameReputation/SiteSettings</code> exists, only <code>is_staff/is_superuser</code> for roles</li>
+        <li><code>social/models.py:1-368</code> + <code>blogging_services/models.py:1-85</code> — no <code>Comment/PostView</code>, <code>Post.visibility</code> lacks <code>PENDING_REVIEW</code></li>
+        <li><code>blogging_platform/utils.py:43</code> — <code>sanitize_and_validate</code> via <code>nh3.clean</code>, <code>users/admin.py:42-130</code> — <code>reveal_and_ban</code> superuser loop over <code>UserProfile.pen_name_ids</code></li>
+        <li><code>social/utils.py:6</code>, <code>blogging_services/utils.py:23-96</code>, <code>settings.py:37-50</code> — no <code>moderation</code> app, <code>CACHES</code> is default locmem, <code>INSTALLED_APPS</code> ready for <code>moderation</code></li>
+      </ul>
+      <h3>New code required (with justification)</h3>
+      <table>
+        <thead><tr><th>Proposed New Symbol</th><th>Why reuse wasn't viable</th></tr></thead>
+        <tbody>
+          <tr><td><code>moderation.Report / PenNameReputation / ModerationSettings / PostView</code></td><td>No such tables exist (glob <code>**/moderation*</code> = 0 hits, grep <code>Report</code> only in spec)</td></tr>
+          <tr><td><code>moderation/services.bayesian_ratio + should_auto_queue</code></td><td>No heuristic layer exists — only <code>nh3</code> sanitization</td></tr>
+          <tr><td><code>ReportAdmin grouped changelist</code></td><td><code>PostAdmin</code> is flat list; grouping by <code>(target_type,target_id)</code> needs custom <code>get_queryset().values().annotate()</code></td></tr>
+          <tr><td><code>moderation/management/commands/init_moderation_settings</code></td><td>No singleton onboarding exists; need instance-specific tuning without hardcoding</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s3">3. Proposed Architecture</h2>
+<pre><code class="language-mermaid">flowchart LR
+    U([PenName]) --> V[report view<br/>ratelimited]
+    V --> R[(Report<br/>one row per reporter)]
+    R --> G{Admin grouped queue<br/>by target dedup}
+    V --> S[moderation.services<br/>censor + bayesian]
+    S --> P[(Post<br/>visibility=PENDING_REVIEW)]
+    P -. hidden from feeds .-> F[get_visible_posts]
+    G --> MOD([Moderator<br/>is_staff])
+    G --> ADM([Admin<br/>is_superuser])
+    ADM --> MS[(ModerationSettings<br/>singleton id=1)]
+    MS -. threshold/bias .-> S
+    classDef new fill:#ffb627,stroke:#0a0d10,color:#0a0d10,font-weight:bold
+    classDef existing fill:#1a1f24,stroke:#e8e4d8,color:#e8e4d8
+    class V,R,S,P,G,MS new
+    class U,F,MOD,ADM existing
+</code></pre>
+<pre><code class="language-mermaid">erDiagram
+    PENNAME ||--o{ REPORT : reporter
+    PENNAME ||--o|| PENNAMEREPUTATION : "NEW 0-1 hidden"
+    POST ||--o{ POSTVIEW : "NEW dwell"
+    POST ||--o{ REPORT : target
+    REPORT {
+        uuid id PK
+        uuid reporter FK
+        string target_type "post|conversation|pen_name|comment TODO NEW"
+        uuid target_id
+        string target_url
+        text target_snapshot
+        text reason "2000 nh3"
+        string status "pending|reviewed|solved|dismissed NEW"
+        bool auto_flagged
+        uuid solved_by FK "User SET_NULL"
+    }
+    MODERATIONSETTINGS {
+        int id PK "singleton 1 NEW"
+        float threshold "0.30 NEW"
+        int min_interactions "10 NEW"
+        float dwell_fraction "0.33 NEW"
+        float base_censor "0.6 NEW"
+        int alpha "1 NEW Bayesian"
+        int beta "9 NEW"
+        int throttle_report_day "10 NEW"
+    }
+</code></pre>
+<pre><code class="language-mermaid">stateDiagram-v2
+    [*] --> PUBLIC
+    PUBLIC --> VISIBLE_REPORTED: report exists but bayesian &lt;= threshold
+    VISIBLE_REPORTED --> PENDING_REVIEW: bayesian &gt; thr && reporters>=3 && interacting>=min
+    PUBLIC --> PENDING_REVIEW: should_auto_queue (word-list)
+    PENDING_REVIEW --> PUBLIC: moderator approve
+    PENDING_REVIEW --> HIDDEN: moderator hide keeps private
+</code></pre>
+      <p><strong>Legend:</strong> amber = new, charcoal = existing.</p>
+
+      <h2 id="s4">4. Code Changes</h2>
+
+      <div class="change-block" data-tag="CHANGE 01">
+        <h3><code>moderation/</code> NEW app — <code>moderation/models.py</code></h3>
+        <p><strong>Kind:</strong> new app<br><strong>Why:</strong> no moderation app exists.</p>
+<pre><code class="ts-diff nohighlight">+ moderation/apps.py  (ModerationConfig)
++ moderation/models.py: Report, PenNameReputation, ModerationSettings(singleton id=1), PostView
++   Report: UniqueConstraint(reporter,target_type,target_id) WHERE status=pending
++   Index(target_type,target_id), Index(status, auto_flagged)
++   TargetType: post|conversation|pen_name | comment TODO raises ValidationError until Comment lands
++   PenNameReputation: OneToOne PenName PK, score Float 0-1 default 0.5
++   ModerationSettings: get_solo() singleton, fields above with help_text instance-specific
++   PostView: pen_name FK, post FK, dwell_seconds Int, viewed_at db_index, Unique(pen_name,post) or update dwell
+</code></pre>
+        <p><strong>Blast Radius:</strong> New app — no existing callers until CHANGE 02/06. Migration only.</p>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 02">
+        <h3><code>blogging_services/models.py:9</code> + <code>blogging_services/utils.py:82</code></h3>
+        <p><strong>Kind:</strong> modify enum + filter<br><strong>Reuses:</strong> <code>Post.Visibility</code>, <code>get_visible_posts</code></p>
+<pre><code class="ts-diff nohighlight">  class Visibility(models.TextChoices):
+      PRIVATE = "private", "Private"
+      LOGGED_IN = "logged_in", "Logged-in"
+      PUBLIC = "public", "Public"
++     PENDING_REVIEW = "pending_review", "Pending Review"
+
+- get_visible_posts: filter(visibility__in=[PUBLIC, LOGGED_IN])
++ get_visible_posts: same but exclude(visibility=PENDING_REVIEW)  # hidden from feeds/search
+</code></pre>
+        <p><strong>Blast Radius:</strong> Feeds <code>views.index</code>, <code>pen_posts</code>, <code>get_trending_tags</code> — all exclude pending; admin still sees via <code>PostAdmin</code>.</p>
+<pre><code class="language-mermaid">%% BEFORE
+flowchart LR
+    station(["★ get_visible_posts<br/><sub>BRG blogging_services/utils.py:82</sub>"]):::station
+    subgraph DIRECT [" PRIMARY "]
+        c1[/"index view"/]:::direct
+        c2[/"pen_posts"/]:::direct
+        c3[/"trending_tags"/]:::direct
+    end
+    station --> c1 & c2 & c3
+    classDef station fill:#3a3410,stroke:#fce75d,color:#fbe7a1,stroke-width:3px
+    classDef direct fill:#3a1430,stroke:#ff6ec7,color:#ffd6ef
+</code></pre>
+<pre><code class="language-mermaid">%% AFTER
+flowchart LR
+    station(["★ get_visible_posts<br/>now excludes PENDING_REVIEW"]):::station
+    subgraph DIRECT [" PRIMARY "]
+        c1[/"index view"/]:::direct
+        c2[/"pen_posts"/]:::direct
+        c3[/"trending_tags"/]:::direct
+    end
+    subgraph NEWQ [" MODERATION "]
+        n1[/"ReportAdmin hidden queue"/]:::new
+    end
+    station --> c1 & c2 & c3
+    n1 -. filters .-> station
+    classDef station fill:#3a3410,stroke:#fce75d,color:#fbe7a1,stroke-width:3px
+    classDef direct fill:#3a1430,stroke:#ff6ec7,color:#ffd6ef
+    classDef new fill:#11371f,stroke:#5cb85c,color:#aff5b4
+</code></pre>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 03">
+        <h3><code>moderation/detectors.py</code> + <code>moderation/censor_lists/</code></h3>
+        <p><strong>Kind:</strong> new file<br><strong>Reuses:</strong> <code>better-profanity</code> (you added), <code>nh3.clean</code> at <code>blogging_platform/utils.py:43</code>, <code>LDNOOBW + custom.txt</code> vendored lists</p>
+<pre><code class="ts-diff nohighlight">+ censor_lists/ldnoobw.txt  (vendored, ~1500 words)
++ censor_lists/custom.txt   (instance additions, empty default)
++ detectors.py: censor_score(text):
++   text = nh3.clean(text).lower()
++   normalize leet: 0->o 1->l 3->e 4->a 5->s + strip repeated chars
++   score = max( better_profanity.contains_profanity(text), trie_match(ldnoobw) )
++   return 0.0-1.0  # 1.0 if any exact match, 0.6 fuzzy
+</code></pre>
+        <p><strong>Blast Radius:</strong> Only called from <code>services.should_auto_queue</code>; no DB. Pluggable — swap word list without touching queue logic.</p>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 04">
+        <h3><code>moderation/services.py</code> — Bayesian + auto-queue</h3>
+        <p><strong>Kind:</strong> new file<br><strong>Reuses:</strong> <code>PenNameReputation</code>, <code>ModerationSettings.get_solo()</code>, <code>PostView</code></p>
+<pre><code class="ts-diff nohighlight">+ def bayesian_ratio(post) -> float:
++   s = ModerationSettings.get_solo()
++   reporters = Report.objects.filter(target_type='post', target_id=post.id, status='pending').values('reporter').distinct().count()
++   interacting = PostView.objects.filter(post=post, dwell_seconds__gte=reading_time(post)/3).values('pen_name').distinct().count()
++                  + Comment.objects.filter(post=post, is_high_quality=True).values('pen_name').distinct().count()  # TODO comment
++                  + Follow.objects.filter(following=post.pen_name).values('follower').distinct().count()
++   if interacting &lt; s.min_interactions: return 0.0
++   return (reporters + s.alpha) / (interacting + s.alpha + s.beta)
++
++ def should_auto_queue(text, pen_name) -> bool:
++   s = ModerationSettings.get_solo(); rep = get_reputation(pen_name).score
++   score = censor_score(text) * (1.2 - rep*0.5)
++   return score > s.base_censor_threshold
+</code></pre>
+        <p><strong>Blast Radius:</strong> Called on <code>Post.save</code> signal and <code>Report</code> post_save; if true → <code>Post.visibility=PENDING_REVIEW</code> + <code>Report(auto_flagged=True)</code>. Low rep lowers threshold — hidden bias.</p>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 05">
+        <h3><code>moderation/admin.py</code> — grouped queue, moderator &lt; admin</h3>
+        <p><strong>Kind:</strong> new file<br><strong>Reuses:</strong> <code>users/admin.py:42 reveal_and_ban</code> pattern, <code>SecurityLog</code></p>
+<pre><code class="ts-diff nohighlight">+ @admin.register(Report)
++ class ReportAdmin(ModelAdmin):
++   list_display = grouped? No — override get_queryset values(target_type,target_id).annotate(count=Count('id'), bayesian=...)
++   list_filter = status, auto_flagged, target_type
++   actions = [approve, hide, dismiss]
++   def has_module_permission(req): return req.user.is_staff
++   def has_change_permission(req,obj=None): return req.user.is_staff
++   def has_delete_permission(req,obj=None): return req.user.is_superuser  # only admin deletes
++   def approve(req, qs): for group: post.visibility=PUBLIC; Report solved; rep+0.05
++   def hide(req, qs): keep PENDING_REVIEW; Report solved; rep-0.15; SecurityLog
++
++ class ReportHiddenQueue(Report): proxy; queryset filter visibility=PENDING_REVIEW or bayesian>thr
++ class ReportVisibleQueue(Report): proxy; queryset filter status=pending & visibility=PUBLIC
++   # visible queue sorted by bayesian desc + censor_score desc
++
++ @admin.register(ModerationSettings)
++ class ModerationSettingsAdmin(ModelAdmin):
++   def has_change_permission(req,obj=None): return req.user.is_superuser  # moderator cannot edit thresholds
+</code></pre>
+        <p><strong>Blast Radius:</strong> Django Admin only (V1). Moderator Group (<code>is_staff</code>) can triage; thresholds + <code>reveal_and_ban</code> stay <code>is_superuser</code>. Audit via <code>LogEntry CHANGE</code> + <code>SecurityLog</code>.</p>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 06">
+        <h3><code>moderation/views.py</code> + <code>forms.py</code> + <code>social/urls.py</code></h3>
+        <p><strong>Kind:</strong> new endpoints<br><strong>Reuses:</strong> <code>with_selected_pen_name</code>, <code>has_block_between 404</code>, <code>sanitize_and_validate</code></p>
+<pre><code class="ts-diff nohighlight">+ ReportForm: reason TextField max 2000, clean_reason via sanitize_and_validate
++ @login_required @with_selected_pen_name @ratelimit(key='user', rate='10/d', block=True)
++ def report_target(request, actor, target_type, target_id):
++   if target_type=='comment': raise ValidationError TODO # until Comment exists
++   if has_block_between(actor, target_pen): raise Http404
++   # UniqueConstraint pending handled via get_or_create, else 429 already
++   Report.objects.create(reporter=actor, target_type, target_id, reason, target_snapshot=nh3.clean(truncate), status='pending')
++   moderation.services.should_auto_queue -> maybe hide + auto Report
++   SecurityLog(action="report_created")
+
++ urls: report/&lt;str:target_type&gt;/&lt;uuid:target_id&gt;/  +  &lt;pen&gt;/&lt;slug&gt;/report alias
+</code></pre>
+        <p><strong>Blast Radius:</strong> New route only. <code>@ratelimit</code> returns 429, uses cache (see §5).</p>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 07">
+        <h3><code>moderation/management/commands/init_moderation_settings.py</code> + <code>blogging-platform/settings.py</code></h3>
+        <p><strong>Kind:</strong> new command + config<br><strong>Why:</strong> per-instance onboarding without hardcoding open-source defaults.</p>
+<pre><code class="ts-diff nohighlight">+ CACHES = { 'default': { 'BACKEND': 'django.core.cache.backends.locmem.LocMemCache', 'LOCATION': 'moderation' } }  # or Redis if REDIS_URL set
++ INSTALLED_APPS += ['moderation']
++ INSTALLED_APPS += ['django_ratelimit']  # not needed - decorator only, but ensures compat
+
++ command init_moderation_settings: prompts superuser for threshold/min_interactions/dwell/base_censor/alpha/beta, randomizes within bounds, creates ModerationSettings id=1
++ onboarding view users/views.onboarding_moderation_settings (is_superuser only) wraps command
+</code></pre>
+        <p><strong>Blast Radius:</strong> Settings change only; LocMemCache is zero-dep, upgradeable to Redis via env <code>REDIS_URL</code> for 500 users.</p>
+      </div>
+
+      <div class="change-block" data-tag="CHANGE 08">
+        <h3><code>Fair ratelimits + caching across all routes</code> — <code>blogging_platform/ratelimits.py</code> + views</h3>
+        <p><strong>Kind:</strong> cross-cutting<br><strong>Reuses:</strong> <code>django-ratelimit</code> you added</p>
+<pre><code class="ts-diff nohighlight">+ blogging_platform/ratelimits.py  helper: RATE_LIMITS dict, cache-backed view cache
++ # Hetzner CX11 1 vCPU/2GB must survive 500 MAU bursty — cache every read, limit every write
++ RATES = {
++   'create_post': '1/s, 20/m, 100/h',        # 1/s anti-spam, burst 20/m for legit marathon
++   'report': '10/d per pen, 30/d per IP',   # distinct pen prevents sock ring 2*5 slots
++   'follow': '30/h, 100/d',
++   'message/start_conversation': '10/h, 50/d',
++   'inbox/poll': '60/m',
++   'view_beacon': '120/m',                  # 5s beacon = 12/m, headroom 10x
++   'admin': '100/m per staff',
++ }
++ Apply: @ratelimit(key='user'|'ip', rate=RATE, block=True) on each view
++ Caching: @cache_page(60) for feeds/index (vary on user), cache Post.get_visible_posts 30s, template fragment cache
+</code></pre>
+        <p><strong>Blast Radius:</strong> All writes throttled 429, reads cached — scales Hetzner linearly. See §5 for fair math.</p>
+      </div>
+
+      <h2 id="s5">5. Rate Limits & Caching — Fair for Hetzner + 500 MAU</h2>
+      <p><strong>Hetzner cheapest CX11</strong> = 1 vCPU / 2 GB RAM / 20 GB disk / ~100 Mbit/s / ~20k req/s nginx but Django+Postgres ~50-100 rps per core before Gunicorn queue. 500 MAU ≈ 50-100 DAU, peak ≈ 20-30 concurrent writers, 10× readers. Without limits a single bot posting 10/s saturates DB connections.</p>
+      <table>
+        <thead><tr><th>Route</th><th>Proposed Limit (per pen/IP)</th><th>Why fair</th><th>Cache</th></tr></thead>
+        <tbody>
+          <tr><td><code>create_post</code></td><td><code>1/s strict, 20/m burst, 100/h, 300/d</code></td><td>1/s kills spam bot, 100/d lets power bloggers marathon without throttling 500 users aggregate ≈ 50k posts/d theoretical but DB/cache absorbs burst via queue — realistic 1-2 posts/user/d = 1k writes/d well under limit</td><td>No cache on write; tag cache invalidated only on save</td></tr>
+          <tr><td><code>report</code></td><td><code>10/d per pen, 30/d per IP</code></td><td>Prevents mass-report brigading via multiple pens (max 5 slots → 50/d per human max but IP cap 30/d catches socks)</td><td>Report count cached 60s per target for admin list</td></tr>
+          <tr><td><code>follow / request</code></td><td><code>30/h, 100/d</code> (already backoff 15*attempt days, &gt;3 disallow)</td><td>Matches existing <code>FU#015</code> backoff; 100/d handles follow-back bursts</td><td>Follow list cached 30s</td></tr>
+          <tr><td><code>message / start_conversation</code></td><td><code>10/h, 50/d</code></td><td>Encrypted writes expensive (Fernet + nh3); 10/h stops spam, still allows real DM</td><td>Inbox count cached 15s</td></tr>
+          <tr><td><code>view_beacon / PostView</code></td><td><code>120/m (≈5s interval headroom 10×)</code></td><td>12 beacons/min per active reader × 30 concurrent = 360/m well under 120/m per user; protects DB</td><td>Beacon writes debounced via cache key <code>beacon:pen:post</code> max dwell only, DB flush every 60s</td></tr>
+          <tr><td><code>index / pen_profile / feeds</code></td><td>Read-only, no limit</td><td>Cache page 60s + <code>get_visible_posts</code> cache 30s handles 500 readers at ~200 rps on CX11</td><td><code>@cache_page(60, key_prefix=pen)</code>, fragment cache trending tags 300s</td></tr>
+        </tbody>
+      </table>
+      <p><strong>Cache strategy:</strong> Default <code>LocMemCache</code> dev, but prod sets <code>REDIS_URL</code> → <code>django.core.cache.backends.redis.RedisCache</code> (swap via env, no code change). <code>django-ratelimit</code> uses same <code>CACHES['default']</code> — counters are in-memory/atomic increment, not DB. View cache varies on <code>is_staff</code> to avoid leaking pending_review. Signals invalidate only affected keys (<code>post:visibility</code>).</p>
+      <blockquote><strong>Why not cache everything 5 min?</strong> Moderation visibility must flip within 60s of an approve/hide; 60s page cache is the sweet spot for Hetzner — 500 MAU hit rate &gt;90% without stale moderation.</blockquote>
+
+      <h2 id="s6">6. Reading Time — Is 5s Beacon the Industry Standard?</h2>
+      <p><strong>Short answer:</strong> 5s fixed-beacon is <em>not</em> industry standard anymore — it wastes battery, is easy to fake (background tab keeps ticking), and is noisy on CX11. Modern mediums use <strong>IntersectionObserver + document.visibility + scroll progress debounced</strong>, sampled infrequently.</p>
+      <table>
+        <thead><tr><th>Pattern</th><th>How</th><th>Industry Use</th></tr></thead>
+        <tbody>
+          <tr><td>Medium 2024</td><td><code>IntersectionObserver</code> on article, <code>requestIdleCallback</code> + scroll depth, 10s sampled heartbeat only when <code>visibilityState=='visible'</code> and element intersecting &gt;50%</td><td>Bayesian read ratio uses time-on-page only when article in viewport</td></tr>
+          <tr><td>NYT / Chartbeat</td><td>Debounced scroll + active time (mouse/key/scroll resets idle timer 30s), ping every 15s max, cap at 2× estimated read time</td><td>Engaged time, not wall time</td></tr>
+          <tr><td>Proposed here (best for 500/Hetzner)</td><td><code>IntersectionObserver(post)</code> + <code>visibilitychange</code> + idle 30s timeout → accumulate <code>active_ms</code> in JS, <code>POST /beacon/&lt;uuid&gt;/</code> on <code>pagehide/unload</code> and every <strong>15s throttled</strong> only while visible+intersecting, server caps <code>dwell = min(active_ms/1000, 2*reading_time)</code></td><td>3× fewer writes than 5s, unfakeable by hidden tab, correct denominator for Bayesian</td></tr>
+        </tbody>
+      </table>
+      <p><code>reading_time</code> = <code>word_count(content) / 200 wpm</code> (TEXT-only after <code>nh3</code> strip, at most 30s floor). Eligibility requires <code>dwell &gt;= reading_time * ModerationSettings.dwell_fraction (0.33)</code> = 1/3. Implementation: JS accumulates, not server counts beacons — so <code>interacting_users</code> is distinct pens where <code>PostView.dwell_seconds >= threshold</code>.</p>
+
+      <h3>6.1 Screen Readers, No-JS & Progressive Enhancement (industry standard)</h3>
+      <p>Reading-time gating is <strong>progressive enhancement</strong> — never gate access on it. Report / read / comment / follow all work server-rendered without JS.</p>
+      <ul>
+        <li><strong>JS path (default):</strong> <code>IntersectionObserver(post, 50%)</code> + <code>document.visibilityState==='visible'</code> + idle 30s (mousemove/key/scroll resets) accumulating <code>active_ms</code>; throttled <code>POST /beacon/&lt;uuid&gt;/</code> every <code>15s</code> only while visible+intersecting, final <code>navigator.sendBeacon</code> on <code>pagehide</code>. Server caps <code>dwell = min(active_ms/1000, 2*reading_time)</code>. SR browsers fire IO normally — article intersecting while virtual cursor is inside still counts.</li>
+        <li><strong>No-JS / noscript fallback:</strong> middleware records <code>view_start = cache.set('view:pen:post', now())</code> on <code>GET &lt;pen&gt;/&lt;slug&gt;/</code>; <code>GET /beacon/&lt;uuid&gt;.gif?noscript=1</code> inside <code>&lt;noscript&gt;&lt;img&gt;</code> logs <code>PostView(dwell=0, is_noscript=True)</code> — excluded from <code>interacting_users</code> but kept for audit. A bare GET with no beacon counts as viewed but <em>not</em> interacting until a follow/high-quality comment exists, so disabling JS cannot inflate denominator to suppress <code>bayesian_ratio</code>.</li>
+        <li><strong>Accessibility:</strong> no-JS beacon is 1×1 transparent, <code>alt=""</code>, no layout shift; page is fully keyboard/SR navigable without JS; <code>prefers-reduced-motion</code> does not disable observer.</li>
+      </ul>
+
+      <h3>6.2 High-Quality Comment — Semantics Without ML (copy-aware)</h3>
+      <p>Length alone is gameable (bot pads to 100 chars or copies the post). V1 uses deterministic heuristics in <code>moderation/services.py:is_high_quality_comment(comment, post)</code> — called before counting toward <code>interacting_users</code> and reputation.</p>
+      <table>
+        <thead><tr><th>Heuristic</th><th>Rule</th><th>Why it blocks copy-gaming</th></tr></thead>
+        <tbody>
+          <tr><td>Length & diversity</td><td><code>40 ≤ len ≤ 2000</code>, <code>≥8 words</code>, <code>unique_words/total_words ≥0.4</code>, not repeated-char / low entropy</td><td>Blocks <code>"aaaa..."</code>, single-word spam, padded gibberish</td></tr>
+          <tr><td>Copy detection</td><td>Normalize both to lower + <code>nh3</code> strip + leet fold. If <code>comment</code> is substring of <code>post.content</code> covering <code>&gt;50% of comment len</code> and <code>len&gt;30</code> → low quality. Also <code>difflib.SequenceMatcher(comment, post).ratio() &gt;0.80</code> or <code>3-gram Jaccard shingles &gt;0.80</code> → low quality.</td><td>Copy-pasting the post to appear on-topic is rejected; threshold 0.80 allows quoting a sentence but not the article</td></tr>
+          <tr><td>On-topic (no ML)</td><td>Tokenize + stopword removal. Require <code>Jaccard(comment_words, post_words) ≥0.15</code> OR shared rare token (word in post that appears in &lt;5% of recent posts / same <code>Tag</code>) OR tag overlap. Falls back to length if post &lt;50 words.</td><td>Off-topic spam ("nice post buy crypto") has near-zero overlap; copy already blocked above, so only paraphrased on-topic passes</td></tr>
+          <tr><td>Novelty</td><td>At least <code>30% of comment 3-grams</code> not in post — ensures original contribution, not rephrased copy</td><td>Prevents light paraphrase of whole post</td></tr>
+        </tbody>
+      </table>
+      <p>Stored as <code>Comment.is_high_quality Bool</code> + <code>quality_reason Char</code> computed at save; only <code>is_high_quality=True</code> counts for <code>interacting_users</code> and <code>PenNameReputation</code> (<code>+0.02</code> giving, <code>+0.05</code> receiving when marked helpful). Low-quality comments still saved and visible (no censorship), just not rewarded. Future swap to ML behind same <code>is_high_quality</code> interface.</p>
+
+      <h2 id="s7">7. Acceptance Criteria</h2>
+      <ul>
+        <li>☐ Each <code>Report</code> is its own row; admin queue groups by <code>(target_type,target_id)</code> showing <code>count distinct reporters</code>, reasons preview, snapshot, bayesian ratio — expand to per-reporter rows — hiding depends only on thresholds</li>
+        <li>☐ Bayesian <code>(reporters+α)/(interacting+α+β)</code> with <code>ModerationSettings.threshold/min_interactions/dwell/alpha/beta</code> editable only by <code>is_superuser</code> onboarding; raw 30% never hardcoded outside defaults</li>
+        <li>☐ Admin-only V1: two proxy queues <code>Hidden/PendingReview</code> vs <code>Reported/Visible</code> filtered from same table; <code>moderator is_staff</code> can approve/hide/dismiss, only <code>is_superuser</code> can edit settings + <code>reveal_and_ban</code> — audit <code>SecurityLog + LogEntry</code></li>
+        <li>☐ Word-list auto-queue via <code>better-profanity + LDNOOBW trie</code> only (no ML), <code>should_auto_queue</code> fires on <code>Post.save</code> and <code>Report</code> creation, sets <code>PENDING_REVIEW</code> hidden from feeds</li>
+        <li>☐ <code>comment</code> target_type exists but raises <code>ValidationError TODO(comments)</code> until model lands; <code>is_high_quality_comment</code> heuristics (copy-aware) tested — verbatim copy &gt;80% rejected, on-topic Jaccard ≥0.15 passes</li>
+        <li>☐ Fair <code>django-ratelimit</code> on all writes (1/s post, 10/d report, etc.) + 60s page/fragment cache keeps CX11 serving 500 MAU under ~50 rps sustained; beacon throttled 15s visible-only + <code>&lt;noscript&gt;</code> fallback excluded from <code>interacting</code></li>
+        <li>☐ Reading time via TO=200wpm, dwell = active visible+intersecting time capped 2×, not 5s wall-time; SR/noscript users can still report/comment/follow and count as interacting via those actions</li>
+      </ul>
+
+      <h2 id="s8">8. Risks &amp; Open Questions</h2>
+      <ul>
+        <li><strong>Word-list false positives</strong> (reclaimed slurs, quoting). Mitigated: never auto-delete, only queue; moderator human review with snapshot. Tuning <code>base_censor</code> per instance. <em>Owner: moderation admin</em></li>
+        <li><strong>Open-source gaming</strong>: attacker reads default 0.30/10/0.33 in GitHub, farms denominator via dwell bots across multiple pens. Mitigated: per-instance randomization at onboarding, distinct <code>User</code> counting, IP report cap, Bayesian prior, reputation bias — even leaked values need coordinated 3+ reporters + 10 interacting windowed users. Not encrypted — by design instance-specific secret, leak → rotate in admin in seconds. <em>Owner: deployer</em></li>
+        <li><strong>Hetzner LocMemCache</strong> resets on gunicorn reload losing ratelimit counters — acceptable for dev; prod must set <code>REDIS_URL</code> for persistent cache. Document in onboarding.</li>
+        <li><strong>PostView volume</strong> at 500 MAU: 30 concurrent × 15s beacon = 120 writes/min, cache-debounced to 30/min DB — fine for CX11 Postgres (psycopg). No extra dep beyond cache.</li>
+        <li><strong>Open question:</strong> Should <code>ModerationSettings</code> also store word-list additions per locale via admin textarea vs file editing? V1 file <code>custom.txt</code> + reload signal.</li>
+      </ul>
+      <h3>Operational Constraints</h3>
+      <ul>
+        <li><strong>Security / auth path:</strong> All report/queue guarded <code>@login_required+@with_selected_pen_name</code>, block 404 both ways, <code>is_staff</code> for queue, <code>is_superuser</code> for settings/reveal. No vault decrypt in queue — identity only on explicit <code>reveal_and_ban</code>.</li>
+        <li><strong>Performance budget:</strong> +5ms per post save (censor), +0ms on reads (cached). Ratelimits via cache O(1).</li>
+        <li><strong>Observability:</strong> <code>SecurityLog(action=report_created/approved/hidden/dismissed)</code> + Django <code>LogEntry</code>; no new metrics V1.</li>
+        <li><strong>Compatibility:</strong> No breaking changes; <code>PENDING_REVIEW</code> is additive enum, existing visibility filters remain.</li>
+      </ul>
+
+      <h2 id="s9">9. Approval</h2>
+      <ul>
+        <li>☐ <strong>Approved by user</strong> — timestamp: ____, notes: ____</li>
+        <li>☐ Approved with revisions (see thread)</li>
+        <li>☐ Rejected — see thread</li>
+      </ul>
+
+      <h2>10. Code Reference Library</h2>
+      <h3>REF: Post.Visibility</h3>
+      <p><strong>Location:</strong> <code>blogging_services/models.py:9-84</code></p>
+<pre><code class="language-python"># CURRENT
+class Visibility(models.TextChoices):
+    PRIVATE = "private", "Private"
+    LOGGED_IN = "logged_in", "Logged-in"
+    PUBLIC = "public", "Public"
+# AFTER: add PENDING_REVIEW = "pending_review", "Pending Review"
+</code></pre>
+      <h3>REF: has_block_between</h3>
+      <p><strong>Location:</strong> <code>social/models.py:123-127</code></p>
+<pre><code class="language-python"># CURRENT
+def has_block_between(a, b):
+    return Block.objects.filter(
+        Q(blocker=a, blocked=b) | Q(blocker=b, blocked=a)
+    ).exists()
+</code></pre>
+      <h3>REF: sanitize_and_validate</h3>
+      <p><strong>Location:</strong> <code>blogging_platform/utils.py:43</code></p>
+<pre><code class="language-python"># CURRENT
+def sanitize_and_validate(body: str, *, sanitizer=None) -> str:
+    cleaned = (sanitizer or nh3.clean)(body).strip()
+    if not cleaned:
+        raise forms.ValidationError("This field cannot be empty.")
+    return cleaned
+</code></pre>
+
+      <h2>11. File System · Proposed Changes (interactive)</h2>
+      <p>The authoritative change set. Amber = proposed, green = done (already added packages), italic = context. <strong>Agent may create/modify/delete only files shown here</strong> — anything else needs updated plan.</p>
+      <style>#fs-wrap .tree li.f.ctx{font-style:italic}</style>
+      <div id="fs-wrap">
+        <div class="tree-pane"><ul class="tree">
+          <li class="d">blogging<ul>
+            <li class="d">moderation<ul>
+              <li class="f chg" data-file="m1"><span class="ic"></span>apps.py</li>
+              <li class="f chg" data-file="m2"><span class="ic"></span>models.py</li>
+              <li class="f chg" data-file="m3"><span class="ic"></span>admin.py</li>
+              <li class="f chg" data-file="m4"><span class="ic"></span>detectors.py</li>
+              <li class="f chg" data-file="m5"><span class="ic"></span>services.py</li>
+              <li class="f chg" data-file="m6"><span class="ic"></span>views.py</li>
+              <li class="f chg" data-file="m7"><span class="ic"></span>forms.py</li>
+              <li class="f chg" data-file="m8"><span class="ic"></span>urls.py</li>
+              <li class="d">censor_lists<ul>
+                <li class="f chg" data-file="m9"><span class="ic"></span>ldnoobw.txt</li>
+                <li class="f chg" data-file="m10"><span class="ic"></span>custom.txt</li>
+              </ul></li>
+              <li class="d">management/commands<ul>
+                <li class="f chg" data-file="m11"><span class="ic"></span>init_moderation_settings.py</li>
+              </ul></li>
+              <li class="d">migrations<ul>
+                <li class="f chg" data-file="m12"><span class="ic"></span>0001_initial.py</li>
+              </ul></li>
+            </ul></li>
+            <li class="d">blogging_services<ul>
+              <li class="f chg" data-file="b1"><span class="ic"></span>models.py</li>
+              <li class="f ctx"><span class="ic"></span>views.py · context</li>
+              <li class="f chg" data-file="b2"><span class="ic"></span>utils.py</li>
+            </ul></li>
+            <li class="d">blogging_platform<ul>
+              <li class="f chg" data-file="p1"><span class="ic"></span>settings.py</li>
+              <li class="f chg" data-file="p2"><span class="ic"></span>ratelimits.py</li>
+              <li class="f chg" data-file="p3"><span class="ic"></span>utils.py</li>
+            </ul></li>
+            <li class="d">social<ul>
+              <li class="f chg" data-file="s1"><span class="ic"></span>urls.py</li>
+              <li class="f ctx"><span class="ic"></span>models.py · context</li>
+            </ul></li>
+            <li class="f chg" data-file="root1"><span class="ic"></span>REPORTING.html · this plan (applied)</li>
+          </ul>
+          <div class="legend"><span><span class="k" style="background:var(--amber)"></span>proposed</span><span><span class="k" style="background:var(--green)"></span>done</span><span><span class="k" style="background:#565d65"></span>context</span></div>
+        </div>
+        <div class="diff-pane"><div id="fs-diff"><div class="empty">Select a highlighted file in the tree ←</div></div></div>
+      </div>
+      <script>
+      const FILES={
+        m1:{path:"blogging/moderation/apps.py",tag:"CHANGE 01 · new app",diff:[{t:"add",c:"from django.apps import AppConfig"},{t:"add",c:"class ModerationConfig(AppConfig):"},{t:"add",c:"    name='moderation'"}]},
+        m2:{path:"blogging/moderation/models.py",tag:"CHANGE 01 · schema",diff:[{t:"add",c:"Report(id UUID PK, reporter FK PenName, target_type, target_id UUID, target_snapshot, reason 2000 nh3, status pending/reviewed/solved/dismissed, auto_flagged, solved_by FK User, moderator_notes)"},{t:"add",c:"UniqueConstraint(reporter,target_type,target_id) WHERE status=pending"},{t:"add",c:"PenNameReputation(pen_name OneToOne PK, score Float 0-1 default 0.5)"},{t:"add",c:"ModerationSettings singleton id=1: threshold 0.30, min_interactions 10, dwell 0.33, base_censor 0.6, alpha 1, beta 9"},{t:"add",c:"PostView(pen_name FK, post FK, dwell_seconds Int, viewed_at)"}]},
+        b1:{path:"blogging/blogging_services/models.py",tag:"CHANGE 02 · PENDING_REVIEW",diff:[{t:"ctx",c:"class Visibility(models.TextChoices):"},{t:"ctx",c:"    PRIVATE = \"private\", \"Private\""},{t:"add",c:"    PENDING_REVIEW = \"pending_review\", \"Pending Review\""}]},
+        b2:{path:"blogging/blogging_services/utils.py",tag:"CHANGE 02 · filter",diff:[{t:"del",c:"- filter(visibility__in=[PUBLIC, LOGGED_IN])"},{t:"add",c:"+ exclude(visibility=PENDING_REVIEW)  # hidden from feeds"}]},
+        p1:{path:"blogging/blogging_platform/settings.py",tag:"CHANGE 07 · INSTALLED_APPS + CACHE",diff:[{t:"add",c:"INSTALLED_APPS += ['moderation']"},{t:"add",c:"CACHES = {'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}}  # or Redis if REDIS_URL"}]},
+        s1:{path:"blogging/social/urls.py",tag:"CHANGE 06 · report route",diff:[{t:"add",c:"path('report/<str:target_type>/<uuid:target_id>/', moderation.views.report_target, name='report_target')"}]},
+        root1:{path:"REPORTING.html",tag:"DONE · this plan",diff:[{t:"ctx",c:"This HTML plan rendered 2026-09-24 — awaiting approval before code lands."}],done:true}
+      };
+      const tree=document.querySelectorAll('#fs-wrap .tree li.chg, #fs-wrap .tree li.done');
+      const diffEl=document.getElementById('fs-diff');
+      function render(k){
+        const f=FILES[k]; if(!f){diffEl.innerHTML='<div class=empty>No diff</div>';return}
+        let h='<div class=diff-head><span class=pth>'+f.path+'</span><span class=tg>'+f.tag+'</span></div>';
+        h+='<div class=fs-panels><div class="fs-panel active">';
+        f.diff.forEach(l=>{
+          const cls=l.t==='add'?'add':l.t==='del'?'del':'ctx';
+          const sym=l.t==='add'?'+':l.t==='del'?'-':' ';
+          h+='<div class="ln '+cls+'">'+sym+' '+l.c.replace(/</g,'&lt;')+'</div>';
+        });
+        h+='</div></div>'; diffEl.innerHTML=h;
+      }
+      tree.forEach(li=>{
+        li.addEventListener('click',()=>{
+          tree.forEach(x=>x.classList.remove('active'));
+          li.classList.add('active');
+          render(li.dataset.file);
+        });
+      });
+      document.querySelectorAll('pre code').forEach(b=>hljs.highlightElement(b));
+      </script>
+    </article>
+  </main>
+</div>
+</body>
+</html>

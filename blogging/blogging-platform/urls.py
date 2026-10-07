@@ -23,5 +23,6 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("admin/", admin.site.urls),
     path("social/", include("social.urls")),
+    path("moderation/", include("moderation.urls")),
     path("", include("blogging_services.urls")),
 ]

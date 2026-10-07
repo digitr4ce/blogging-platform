@@ -5,6 +5,7 @@ from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.contenttypes.models import ContentType
 from django.shortcuts import render
+from django.utils.html import format_html
 
 from .models import MembershipPlan, PenName, SecurityLog, User, UserProfile
 
@@ -37,6 +38,44 @@ class PenNameAdmin(admin.ModelAdmin):
     @admin.action(description="Suspend pen names")
     def suspend_pen_names(self, request, queryset):
         queryset.update(status=PenName.Status.SUSPENDED)
+
+    def _log_reveal_and_ban(
+        self,
+        request,
+        user,
+        pen_name,
+        action,
+        reason,
+        change_message,
+        user_message,
+        level,
+    ):
+        SecurityLog.objects.create(
+            actor=request.user,
+            target_user=user,
+            pen_name=pen_name,
+            action=action,
+            reason=reason,
+        )
+        audit_logger.warning(
+            "AUDIT %s: superuser %s (%s) pen %s (%s) -> user %s (%s)",
+            action,
+            request.user.username,
+            request.user.pk,
+            pen_name.nickname,
+            pen_name.pk,
+            user.username,
+            user.pk,
+        )
+        LogEntry.objects.create(
+            user_id=request.user.pk,
+            content_type_id=ContentType.objects.get_for_model(user).pk,
+            object_id=str(user.pk),
+            object_repr=str(user),
+            action_flag=CHANGE,
+            change_message=change_message,
+        )
+        self.message_user(request, user_message, level=level)
 
     @admin.action(description="[SUPERUSER] Reveal owner & ban account")
     def reveal_and_ban_owner(self, request, queryset):
@@ -79,60 +118,41 @@ class PenNameAdmin(admin.ModelAdmin):
                 self.message_user(request, "Cannot ban yourself", level=messages.ERROR)
                 continue
             if not user.is_active:
-                SecurityLog.objects.create(
-                    actor=request.user,
-                    target_user=user,
-                    pen_name=pen_name,
-                    action="reveal_and_ban_failed",
-                    reason=reason,
-                )
-                audit_logger.warning(
-                    f"AUDIT FAILED: Superuser '{request.user.username}' ({request.user.pk}) attempted re-ban PenName '{pen_name.nickname}' ({pen_name.pk}) -> User '{user.username}' ({user.pk}) reason='{reason}' - USER IS ALREADY BANNED"
-                )
-                LogEntry.objects.create(
-                    user_id=request.user.pk,
-                    content_type_id=ContentType.objects.get_for_model(user).pk,
-                    object_id=str(user.pk),
-                    object_repr=str(user),
-                    action_flag=CHANGE,
-                    change_message=f"Failed ban PenName {pen_name.pk} - USER IS ALREADY BANNED reason={reason}",
-                )
-                self.message_user(
+                self._log_reveal_and_ban(
                     request,
+                    user,
+                    pen_name,
+                    "reveal_and_ban_failed",
+                    reason,
+                    f"Failed ban PenName {pen_name.pk} - USER IS ALREADY BANNED reason={reason}",
                     f"USER IS ALREADY BANNED: {user.username}",
-                    level=messages.ERROR,
+                    messages.ERROR,
                 )
                 continue
             user.is_active = False
             user.save(update_fields=["is_active"])
-            SecurityLog.objects.create(
-                actor=request.user,
-                target_user=user,
-                pen_name=pen_name,
-                action="reveal_and_ban",
-                reason=reason,
-            )
-            audit_logger.warning(
-                f"AUDIT: Superuser '{request.user.username}' ({request.user.pk}) deanonymized PenName '{pen_name.nickname}' ({pen_name.pk}) to User '{user.username}' ({user.pk}) reason='{reason}' and banned"
-            )
-            LogEntry.objects.create(
-                user_id=request.user.pk,
-                content_type_id=ContentType.objects.get_for_model(user).pk,
-                object_id=str(user.pk),
-                object_repr=str(user),
-                action_flag=CHANGE,
-                change_message=f"Banned via reveal_and_ban PenName {pen_name.pk} reason={reason}",
-            )
-            self.message_user(
+            self._log_reveal_and_ban(
                 request,
+                user,
+                pen_name,
+                "reveal_and_ban",
+                reason,
+                f"Banned via reveal_and_ban PenName {pen_name.pk} reason={reason}",
                 f"Banned {user.username} via {pen_name.nickname}",
-                level=messages.SUCCESS,
+                messages.SUCCESS,
             )
 
 
 @admin.register(SecurityLog)
 class SecurityLogAdmin(admin.ModelAdmin):
-    list_display = ("timestamp", "actor", "target_user", "pen_name", "action")
+    list_display = (
+        "timestamp",
+        "actor",
+        "target_user",
+        "pen_name",
+        "action",
+        "target_link",
+    )
     readonly_fields = (
         "timestamp",
         "actor",
@@ -140,7 +160,16 @@ class SecurityLogAdmin(admin.ModelAdmin):
         "pen_name",
         "action",
         "reason",
+        "target_url",
+        "target_link",
     )
+
+    @admin.display(description="Target")
+    def target_link(self, obj):
+        if obj.target_url:
+            return format_html('<a href="{}">View target</a>', obj.target_url)
+        return "—"
+
     list_filter = ("action",)
 
     def has_add_permission(self, request):

@@ -1,0 +1,13 @@
+/* Site-wide palette: 4 hues. Backgrounds and borders below are tints
+   derived from those hues, so no new colors are introduced. */
+
+:root {
+  --color-danger: #ba2121;
+  --color-warning: #8a5a00;
+  --color-success: #1e7e34;
+  --color-muted: #6c757d;
+
+  --color-danger-bg: color-mix(in srgb, var(--color-danger) 7%, white);
+  --color-warning-bg: color-mix(in srgb, var(--color-warning) 12%, white);
+  --color-muted-border: color-mix(in srgb, var(--color-muted) 35%, white);
+}

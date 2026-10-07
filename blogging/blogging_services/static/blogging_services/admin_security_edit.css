@@ -1,0 +1,29 @@
+@import "palette.css";
+
+.security-edit-notice,
+.security-edit-active {
+  margin: 10px 0;
+  padding: 10px;
+  border: 1px solid var(--color-danger);
+}
+
+.security-edit-notice {
+  background: var(--color-danger-bg);
+}
+
+.security-edit-notice p {
+  margin: 0 0 8px;
+}
+
+.security-edit-active {
+  background: var(--color-warning-bg);
+}
+
+.security-edit-active p {
+  margin: 0;
+}
+
+.security-edit-button {
+  background: var(--color-danger);
+  color: white;
+}

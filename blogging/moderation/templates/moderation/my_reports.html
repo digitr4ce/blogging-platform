@@ -1,0 +1,48 @@
+{% extends "blogging_services/_base.html" %}
+{% block content %}
+  <h2>My Reports</h2>
+  {% if notifications %}
+    <h3>Updates from moderators</h3>
+    <ul>
+      {% for item in notifications %}
+        {% with n=item.notification r=item.report %}
+          <li>
+            <b>{{ n.get_result_display|default:n.result }}</b> —
+            {% if item.link %}<a href="{{ item.link }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
+            {% if item.author %} by {{ item.author }}{% endif %}
+            — <code>{{ r.target_type }}</code> {% if r.auto_flagged %}(auto-flagged){% endif %}
+            <br>
+            Your reason: <em>{{ r.reason|truncatechars:120 }}</em>
+            {% if r.moderator_decision %}<br>Decision: <b>{{ r.get_moderator_decision_display }}</b>{% endif %}
+            {% if n.notes %}<br>Moderator notes: <em>{{ n.notes }}</em>{% else %}<br><em>No notes</em>{% endif %}
+            <small> — by {{ n.solved_by|default:r.solved_by }} at {{ n.created_at }}</small>
+            {% if item.link %} <a href="{{ item.link }}">View post</a> {% endif %} | <a href="/social/inbox/">Inbox (Moderation Team)</a>
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <h3>Your submissions</h3>
+  {% if reports %}
+    <ul>
+      {% for item in reports %}
+        {% with r=item.report %}
+          <li>
+            {% if item.link %}<a href="{{ item.link }}"><b>{{ item.title }}</b></a>{% else %}<b>{{ item.title }}</b>{% endif %}
+            {% if item.author %} by {{ item.author }}{% endif %}
+            — <code>{{ r.target_type }}</code> — <b>{{ r.get_status_display }}</b> {% if r.auto_flagged %}(auto-flagged){% endif %}
+            <br>
+            Reason: {{ r.reason|truncatechars:120 }}
+            {% if r.moderator_decision %}<br>Decision: <b>{{ r.get_moderator_decision_display }}</b>{% endif %}
+            {% if r.moderator_notes %}<br>Moderator notes: <em>{{ r.moderator_notes }}</em>{% endif %}
+            <small> — {{ r.created_at }}{% if r.solved_at %} · solved {{ r.solved_at }} by {{ r.solved_by }}{% endif %}</small>
+            {% if item.link and r.target_url and r.target_url != item.link %}<br><a href="{{ r.target_url }}">Original link</a>{% endif %}
+          </li>
+        {% endwith %}
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No reports yet.</p>
+  {% endif %}
+  <p><small>Tip: solved reports also send an inbox message from <b>Moderation Team</b> — check <a href="{% url 'social:inbox_list' %}">Inbox</a>.</small></p>
+{% endblock %}

@@ -1,4 +1,10 @@
 repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.9
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
   - repo: local
     hooks:
       - id: djhtml
@@ -7,8 +13,3 @@ repos:
         language: system
         types: [html]
         require_serial: true
-      - id: black
-        name: black
-        entry: black
-        language: system
-        types: [python]
