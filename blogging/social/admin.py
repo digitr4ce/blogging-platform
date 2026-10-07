@@ -83,8 +83,6 @@ class MuteAdmin(admin.ModelAdmin):
 
 
 class HiddenFromAdminMixin:
-    """Private conversations are never exposed via Django admin — not even to superuser."""
-
     def has_module_permission(self, request):
         return False
 

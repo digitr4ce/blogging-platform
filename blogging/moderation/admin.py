@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import admin
 from django.contrib.admin import SimpleListFilter
 from django.shortcuts import render
@@ -24,6 +26,8 @@ from moderation.services import (
 )
 from social.models import Follow
 from users.models import PenName, SecurityLog
+
+logger = logging.getLogger(__name__)
 
 
 class TargetTypeFilter(SimpleListFilter):
@@ -274,7 +278,7 @@ class ReportAdmin(admin.ModelAdmin):
             )
             interacting = len(interacting_ids)
         except Exception:
-            pass
+            logger.warning("Could not compute interacting readers for post %s", post.id)
         if interacting < moderation_settings.min_interactions:
             return format_html(
                 '<span class="signal-muted">Needs {} readers (now {}) — {} report(s) from {} pen(s). <b>Stays visible</b> — not enough signal yet.</span>',
@@ -395,13 +399,19 @@ class ReportAdmin(admin.ModelAdmin):
                         solved_by=request.user,
                     )
                 except Exception:
-                    pass
+                    logger.exception(
+                        "Failed to create ReportNotification for report %s",
+                        report.pk,
+                    )
                 try:
                     notify_reporter_via_inbox(
                         report, decision_label, report.moderator_notes, request.user
                     )
                 except Exception:
-                    pass
+                    logger.exception(
+                        "Failed to send inbox notification for report %s",
+                        report.pk,
+                    )
             count += 1
         suffix = " + notified reporter(s) via inbox (Moderation Team)" if notify else ""
         self.message_user(
@@ -531,7 +541,11 @@ class HiddenQueueAdmin(ReportAdmin):
                         ):
                             matching_report_ids.append(report.pk)
                     except Exception:
-                        pass
+                        logger.debug(
+                            "Skipping hidden-queue report %s with missing post %s",
+                            report.pk,
+                            report.target_id,
+                        )
         return super().get_queryset(request).filter(pk__in=matching_report_ids)
 
 
@@ -563,7 +577,11 @@ class VisibleQueueAdmin(ReportAdmin):
                     if bayesian_ratio(post) > ModerationSettings.get_solo().threshold:
                         continue
                 except Exception:
-                    pass
+                    logger.debug(
+                        "Keeping visible-queue report %s with missing post %s",
+                        report.pk,
+                        report.target_id,
+                    )
             matching_report_ids.append(report.pk)
         return super().get_queryset(request).filter(pk__in=matching_report_ids)
 

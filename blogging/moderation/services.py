@@ -13,21 +13,26 @@ from users.models import PenName
 # To support COMMENT later, add one entry here. `block_pen_attribute` is
 # the attribute on the target holding the pen to check blocks against,
 # `"self"` when the target itself is the pen, None when n/a.
+# `snapshot_attr` is the single-text field used for the report snapshot,
+# None when the target needs a custom snapshot builder (POST).
 REPORT_TARGET_REGISTRY = {
     Report.TargetType.POST: {
         "model_class": Post,
         "select_related_field": "pen_name",
         "block_pen_attribute": "pen_name",
+        "snapshot_attr": None,
     },
     Report.TargetType.CONVERSATION: {
         "model_class": Conversation,
         "select_related_field": None,
         "block_pen_attribute": None,
+        "snapshot_attr": "subject",
     },
     Report.TargetType.PEN_NAME: {
         "model_class": PenName,
         "select_related_field": None,
         "block_pen_attribute": "self",
+        "snapshot_attr": "bio",
     },
 }
 
@@ -164,19 +169,15 @@ def is_high_quality_comment(comment_text: str, post_content: str) -> tuple[bool,
             if (comment_words | post_words)
             else 0
         )
-        # fallback for short posts
+        # fallback for short posts: length already validated, consider on-topic
         post_word_count = len(re.findall(r"\w+", normalized_post))
-        if post_word_count < 50:
-            # short post, length already validated, consider on-topic
-            pass
-        else:
-            if word_overlap < 0.15:
-                # check tag/rare token: at least one shared word longer than 5 chars
-                has_long_shared_word = any(
-                    len(shared_word) > 5 for shared_word in (comment_words & post_words)
-                )
-                if not has_long_shared_word:
-                    return False, f"off-topic jaccard {word_overlap:.2f} <0.15"
+        if post_word_count >= 50 and word_overlap < 0.15:
+            # check tag/rare token: at least one shared word longer than 5 chars
+            has_long_shared_word = any(
+                len(shared_word) > 5 for shared_word in (comment_words & post_words)
+            )
+            if not has_long_shared_word:
+                return False, f"off-topic jaccard {word_overlap:.2f} <0.15"
     return True, "ok"
 
 

@@ -129,6 +129,8 @@ class Report(models.Model):
         VIOLATES_GUIDELINES = "violates", "Violates community guidelines — action taken"
         INCONCLUSIVE = "inconclusive", "Inconclusive — insufficient context, no action"
 
+    SNAPSHOT_MAX_LENGTH = 2000
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     reporter = models.ForeignKey(
         "users.PenName",
