@@ -26,7 +26,7 @@ uv run python blogging/manage.py runserver
 uv run python blogging/manage.py seed_demo
 ```
 
-Creates `alice-seed_script` / `bob-seed_script` / `carol-seed_script` (password `password123`) with pen names, posts, and one follow request.
+Creates `alice-seed_script` / `bob-seed_script` / `carol-seed_script` (password `password123`, emails `<name>-seed_script@example.com`) with pen names, posts, and one follow request.
 
 ## Docker
 

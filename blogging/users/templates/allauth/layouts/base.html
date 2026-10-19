@@ -1,0 +1,8 @@
+{% extends "blogging_services/_base.html" %}
+
+{% block title %}{% block head_title %}{% endblock head_title %}{% endblock title %}
+
+{% block extra_js %}
+  {{ block.super }}
+  {% block extra_body %}{% endblock %}
+{% endblock extra_js %}

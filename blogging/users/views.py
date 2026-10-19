@@ -1,30 +1,14 @@
 from datetime import timedelta
 
 from blogging_platform.utils import safe_redirect
-from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 
-from .forms import PenNameForm, UserRegisterForm
+from .forms import PenNameForm
 from .models import PenName, UserProfile
-
-
-def register(request):
-    next_url = request.GET.get("next") or request.POST.get("next")
-    if request.method == "POST":
-        form = UserRegisterForm(request.POST)
-        if form.is_valid():
-            user = form.save()
-            login(request, user)
-            return safe_redirect(request, "discover")
-    else:
-        form = UserRegisterForm()
-    return render(
-        request, "registration/register.html", {"form": form, "next": next_url}
-    )
 
 
 @login_required
