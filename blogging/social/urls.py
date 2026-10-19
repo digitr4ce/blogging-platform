@@ -54,4 +54,14 @@ urlpatterns = [
         views.start_conversation,
         name="inbox_start",
     ),
+    path(
+        "comments/post/<int:post_id>/",
+        views.comment_create,
+        name="comment_create",
+    ),
+    path(
+        "comments/<uuid:comment_id>/delete/",
+        views.comment_delete,
+        name="comment_delete",
+    ),
 ]

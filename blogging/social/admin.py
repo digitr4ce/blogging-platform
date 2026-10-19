@@ -1,7 +1,11 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils.html import format_html
 
 from .models import (
     Block,
+    Comment,
     Conversation,
     ConversationParticipant,
     Follow,
@@ -108,3 +112,57 @@ class MessageAdmin(HiddenFromAdminMixin, admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+@admin.register(Comment)
+class CommentAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "post",
+        "author",
+        "depth",
+        "is_deleted",
+        "is_hidden",
+        "created_at",
+    )
+    list_filter = ("is_hidden", "is_deleted", "created_at")
+    search_fields = ("body",)
+    exclude = ("owner_user_id",)
+    readonly_fields = (
+        "id",
+        "post",
+        "author",
+        "parent",
+        "thread_root",
+        "depth",
+        "body",
+        "is_deleted",
+        "is_hidden",
+        "created_at",
+    )
+
+    @admin.display(description="Owner account")
+    def owner_account(self, obj):
+        owner_user = get_user_model().objects.filter(pk=obj.owner_user_id).first()
+        if owner_user is None:
+            return "Account deleted"
+        return format_html(
+            '<a href="{}">{}</a>',
+            reverse("admin:users_user_change", args=[owner_user.pk]),
+            owner_user.username,
+        )
+
+    def get_readonly_fields(self, request, obj=None):
+        readonly_fields = list(super().get_readonly_fields(request, obj))
+        if request.user.is_superuser:
+            readonly_fields.append("owner_account")
+        return readonly_fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_active and request.user.is_superuser

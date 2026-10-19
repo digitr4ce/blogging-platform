@@ -5,13 +5,13 @@ from blogging_platform.utils import (
     require_pen_name,
 )
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
 from django_ratelimit.decorators import ratelimit
+from social.comment_service import build_comment_section_context
 from social.models import (
     Follow,
     FollowRequest,
@@ -28,6 +28,7 @@ from moderation.services import should_auto_queue
 
 from .forms import PostForm
 from .models import Post
+from .selectors import get_viewable_post_or_404
 from .utils import (
     exclude_blocked_muted,
     get_follow_context,
@@ -228,47 +229,18 @@ class PostDetailView(DetailView):
     slug_field = "slug"
     slug_url_kwarg = "slug"
 
-    def get_queryset(self):
-        query_set = Post.objects.select_related("pen_name").filter(
-            pen_name__status=PenName.Status.ACTIVE,
-        )
-        return query_set
-
     def get_object(self, queryset=None):
-        if queryset is None:
-            queryset = self.get_queryset()
-        post_obj = get_object_or_404(
-            queryset,
+        return get_viewable_post_or_404(
+            self.request.user,
+            pen_name_slug=self.kwargs.get("pen_name_slug"),
             slug=self.kwargs.get(self.slug_url_kwarg),
-            pen_name__nickname=self.kwargs.get("pen_name_slug"),
         )
-        if post_obj.visibility == Post.Visibility.PENDING_REVIEW:
-            raise Http404()
-        is_private = post_obj.visibility == Post.Visibility.PRIVATE
-        is_logged_in_only = (
-            post_obj.visibility == Post.Visibility.LOGGED_IN
-            and not self.request.user.is_authenticated
-        )
-        is_not_published = (
-            post_obj.published_at is None or post_obj.published_at > timezone.now()
-        )
-        if is_private or is_logged_in_only or is_not_published:
-            raise Http404()
-        actor_pen_name = get_active_pen_name(self.request.user)
-        if actor_pen_name and has_block_between(actor_pen_name, post_obj.pen_name):
-            raise Http404("Not available")
-        if actor_pen_name:
-            cache.set(
-                f"view:start:{actor_pen_name.pk}:{post_obj.pk}",
-                timezone.now().timestamp(),
-                3600,
-            )
-        return post_obj
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         if self.request.user.is_authenticated:
             context.update(get_follow_context(self.request.user, self.object.pen_name))
+        context.update(build_comment_section_context(self.request, self.object))
         return context
 
 

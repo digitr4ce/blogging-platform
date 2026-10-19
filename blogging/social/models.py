@@ -337,6 +337,74 @@ class Message(models.Model):
         return f"{self.sender_id} -> {self.conversation_id} {self.created_at}"
 
 
+class Comment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    post = models.ForeignKey(
+        "blogging_services.Post",
+        on_delete=models.CASCADE,
+        related_name="comments",
+    )
+    author = models.ForeignKey(
+        "users.PenName",
+        on_delete=models.CASCADE,
+        related_name="comments",
+    )
+    parent = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="replies",
+    )
+    thread_root = models.ForeignKey(
+        "self",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="thread_descendants",
+    )
+    depth = models.PositiveSmallIntegerField(default=0)
+    body = models.TextField(max_length=5000)
+    owner_user_id = EncryptedTextField(null=True, blank=True, editable=False)
+    is_deleted = models.BooleanField(default=False, db_index=True)
+    is_hidden = models.BooleanField(default=False, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering: ClassVar[list[str]] = ["created_at"]
+        constraints: ClassVar[list[models.BaseConstraint]] = [
+            models.CheckConstraint(
+                condition=~models.Q(parent=models.F("id")),
+                name="comment_parent_not_self",
+            ),
+        ]
+        indexes: ClassVar[list[models.Index]] = [
+            models.Index(fields=["post", "thread_root", "created_at"]),
+            models.Index(fields=["post", "parent", "created_at"]),
+            models.Index(fields=["post", "created_at"]),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.body:
+            self.body = nh3.clean(self.body)
+        if self.parent_id:
+            parent = self.parent
+            if parent.post_id != self.post_id:
+                raise ValueError("Comment parent must belong to the same post")
+            self.thread_root = parent.thread_root or parent
+            self.depth = parent.depth + 1
+        else:
+            self.thread_root = None
+            self.depth = 0
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return f"{self.post.get_absolute_url()}#comment-{self.pk}"
+
+    def __str__(self):
+        return f"Comment({self.author.nickname} @ {self.post_id})"
+
+
 def can_message(sender_pen, recipient_pen):
     if has_block_between(sender_pen, recipient_pen):
         return False

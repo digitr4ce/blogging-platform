@@ -4,6 +4,7 @@ import re
 
 import nh3
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Count
 
 from blogging_services.models import Post
@@ -15,7 +16,13 @@ from moderation.models import (
     Report,
     ReportNotification,
 )
-from social.models import Conversation, ConversationParticipant, Follow, Message
+from social.models import (
+    Comment,
+    Conversation,
+    ConversationParticipant,
+    Follow,
+    Message,
+)
 from users.models import PenName
 
 logger = logging.getLogger(__name__)
@@ -23,7 +30,7 @@ logger = logging.getLogger(__name__)
 REPORT_TARGET_REGISTRY = {
     Report.TargetType.POST: {
         "model_class": Post,
-        "select_related_field": "pen_name",
+        "select_related_field": ["pen_name"],
         "block_pen_attribute": "pen_name",
         "snapshot_attr": None,
         "missing_prefix": "post",
@@ -41,6 +48,13 @@ REPORT_TARGET_REGISTRY = {
         "block_pen_attribute": "self",
         "snapshot_attr": "bio",
         "missing_prefix": "pen",
+    },
+    Report.TargetType.COMMENT: {
+        "model_class": Comment,
+        "select_related_field": ["author", "post"],
+        "block_pen_attribute": "author",
+        "snapshot_attr": "body",
+        "missing_prefix": "comment",
     },
 }
 
@@ -160,6 +174,27 @@ def update_reputation_on_moderation(pen_name, approved: bool):
     return reputation_entry
 
 
+@transaction.atomic
+def screen_comment(comment):
+    if not should_auto_queue(comment.body, comment.author):
+        return False
+    comment.is_hidden = True
+    comment.save(update_fields=["is_hidden"])
+    Report.objects.get_or_create(
+        reporter=comment.author,
+        target_type=Report.TargetType.COMMENT,
+        target_id=str(comment.id),
+        status=Report.Status.PENDING,
+        auto_flagged=True,
+        defaults={
+            "target_url": comment.get_absolute_url(),
+            "target_snapshot": comment.body[: Report.SNAPSHOT_MAX_LENGTH],
+            "reason": "auto_flagged: word-list triggered",
+        },
+    )
+    return True
+
+
 def is_post_above_hide_threshold(target_id, hide_score_threshold):
     reported_post = fetch_report_target(Report.TargetType.POST, target_id)
     if reported_post is None:
@@ -168,9 +203,18 @@ def is_post_above_hide_threshold(target_id, hide_score_threshold):
 
 
 def apply_report_visibility_action(report, visibility_action):
-    if report.target_type != Report.TargetType.POST:
+    if report.target_type == Report.TargetType.COMMENT:
+        reported_comment = fetch_report_target(report.target_type, report.target_id)
+        if reported_comment is None:
+            return
+        reported_comment.is_hidden = visibility_action == "hide"
+        reported_comment.save(update_fields=["is_hidden"])
+        update_reputation_on_moderation(
+            reported_comment.author,
+            approved=visibility_action == "approve",
+        )
         return
-    if visibility_action not in ("approve", "hide"):
+    if report.target_type != Report.TargetType.POST:
         return
     reported_post = fetch_report_target(report.target_type, report.target_id)
     if reported_post is None:
@@ -211,7 +255,6 @@ def send_reporter_notification(report, decision_label, solved_by_user):
 
 
 def fetch_report_target(target_type, target_id):
-    # TODO: add COMMENT target once the Comment model lands.
     target_config = REPORT_TARGET_REGISTRY.get(target_type)
     if target_config is None:
         return None
@@ -220,14 +263,13 @@ def fetch_report_target(target_type, target_id):
         target_queryset = model_class.objects.all()
         select_related_field = target_config["select_related_field"]
         if select_related_field:
-            target_queryset = target_queryset.select_related(select_related_field)
+            target_queryset = target_queryset.select_related(*select_related_field)
         return target_queryset.get(id=target_id)
     except (model_class.DoesNotExist, ValueError, ValidationError):
         return None
 
 
 def describe_report_target(report: Report) -> str:
-    # TODO: add COMMENT target once the Comment model lands.
     target_object = fetch_report_target(report.target_type, report.target_id)
     if target_object is None:
         missing_prefix = REPORT_TARGET_REGISTRY.get(report.target_type, {}).get(
@@ -238,6 +280,11 @@ def describe_report_target(report: Report) -> str:
         return f'"{target_object.title}" by {target_object.pen_name.nickname}'
     if report.target_type == Report.TargetType.PEN_NAME:
         return f"pen {target_object.nickname}"
+    if report.target_type == Report.TargetType.COMMENT:
+        return (
+            f"comment by {target_object.author.nickname}"
+            f' on "{target_object.post.title}"'
+        )
     return f"{report.target_type} #{str(report.target_id)[:8]}"
 
 

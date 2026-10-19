@@ -27,7 +27,7 @@ from moderation.services import (
     estimate_reading_time,
     fetch_report_target,
 )
-from social.models import Follow
+from social.models import Comment, Follow
 from users.models import SecurityLog
 
 logger = logging.getLogger(__name__)
@@ -45,6 +45,11 @@ def _get_report_target_admin_url(report):
         if reported_pen_name is None:
             return fallback_url
         return reverse("admin:users_penname_change", args=[reported_pen_name.pk])
+    if report.target_type == Report.TargetType.COMMENT:
+        reported_comment = fetch_report_target(report.target_type, report.target_id)
+        if reported_comment is None:
+            return fallback_url
+        return reverse("admin:social_comment_change", args=[reported_comment.pk])
     return fallback_url
 
 
@@ -65,6 +70,15 @@ def _get_hidden_post_id_set():
     }
 
 
+def _get_hidden_comment_id_set():
+    return {
+        str(comment_id)
+        for comment_id in Comment.objects.filter(is_hidden=True).values_list(
+            "id", flat=True
+        )
+    }
+
+
 def _get_resolvable_reports(report_queryset, target_status):
     resolvable_report_queryset = report_queryset.select_related("reporter")
     if target_status == Report.Status.DISMISSED:
@@ -72,9 +86,13 @@ def _get_resolvable_reports(report_queryset, target_status):
     return resolvable_report_queryset.filter(status=Report.Status.PENDING)
 
 
-def _is_hidden_report(pending_report, hidden_post_id_set, hide_score_threshold):
+def _is_hidden_report(
+    pending_report, hidden_post_id_set, hidden_comment_id_set, hide_score_threshold
+):
     if pending_report.auto_flagged:
         return True
+    if pending_report.target_type == Report.TargetType.COMMENT:
+        return str(pending_report.target_id) in hidden_comment_id_set
     if pending_report.target_type != Report.TargetType.POST:
         return False
     if str(pending_report.target_id) in hidden_post_id_set:
@@ -228,6 +246,15 @@ class ReportAdmin(StaffViewChangeMixin, admin.ModelAdmin):
             return format_html("pen: {}", reported_pen_name.nickname)
         if obj.target_type == Report.TargetType.CONVERSATION:
             return format_html("conv #{}", str(obj.target_id)[:8])
+        if obj.target_type == Report.TargetType.COMMENT:
+            reported_comment = fetch_report_target(obj.target_type, obj.target_id)
+            if reported_comment is None:
+                return format_html("comment #{}", str(obj.target_id)[:8])
+            return format_html(
+                '<a href="{}">comment by {}</a>',
+                reverse("admin:social_comment_change", args=[reported_comment.pk]),
+                reported_comment.author.nickname,
+            )
         return str(obj.target_id)[:8]
 
     @admin.display(description="Reports on this target", ordering="target_id")
@@ -249,6 +276,17 @@ class ReportAdmin(StaffViewChangeMixin, admin.ModelAdmin):
 
     @admin.display(description="What to do")
     def signal_display(self, obj):
+        if obj.target_type == Report.TargetType.COMMENT:
+            reported_comment = fetch_report_target(obj.target_type, obj.target_id)
+            if reported_comment is None:
+                return "-"
+            if reported_comment.is_hidden:
+                return mark_safe(
+                    '<span class="signal-danger"><b>Hidden</b> - comment removed from the post. Approve to restore or dismiss to leave hidden.</span>'
+                )
+            return mark_safe(
+                '<span class="signal-success"><b>Visible</b> - comment is live. Choose hide to remove it.</span>'
+            )
         if obj.target_type != Report.TargetType.POST:
             return mark_safe('<span class="signal-muted">- not a post</span>')
         reported_post = fetch_report_target(obj.target_type, obj.target_id)
@@ -348,7 +386,8 @@ class ReportAdmin(StaffViewChangeMixin, admin.ModelAdmin):
                     "updated_at",
                 ]
             )
-            apply_report_visibility_action(report, visibility_action)
+            if visibility_action:
+                apply_report_visibility_action(report, visibility_action)
             target_admin_url = _get_report_target_admin_url(report)
             SecurityLog.objects.create(
                 actor=request.user,
@@ -458,12 +497,16 @@ class HiddenQueueAdmin(ReportAdmin):
             super().get_queryset(request).filter(status=Report.Status.PENDING)
         )
         hidden_post_id_set = _get_hidden_post_id_set()
+        hidden_comment_id_set = _get_hidden_comment_id_set()
         hide_score_threshold = ModerationSettings.get_solo().threshold
         matching_report_id_list = [
             pending_report.pk
             for pending_report in pending_report_queryset
             if _is_hidden_report(
-                pending_report, hidden_post_id_set, hide_score_threshold
+                pending_report,
+                hidden_post_id_set,
+                hidden_comment_id_set,
+                hide_score_threshold,
             )
         ]
         return super().get_queryset(request).filter(pk__in=matching_report_id_list)
@@ -479,12 +522,16 @@ class VisibleQueueAdmin(ReportAdmin):
             .filter(auto_flagged=False)
         )
         hidden_post_id_set = _get_hidden_post_id_set()
+        hidden_comment_id_set = _get_hidden_comment_id_set()
         hide_score_threshold = ModerationSettings.get_solo().threshold
         matching_report_id_list = [
             pending_report.pk
             for pending_report in pending_report_queryset
             if not _is_hidden_report(
-                pending_report, hidden_post_id_set, hide_score_threshold
+                pending_report,
+                hidden_post_id_set,
+                hidden_comment_id_set,
+                hide_score_threshold,
             )
         ]
         return super().get_queryset(request).filter(pk__in=matching_report_id_list)

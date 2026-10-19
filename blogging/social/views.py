@@ -1,22 +1,40 @@
 from datetime import timedelta
 
-from blogging_platform.utils import render_htmx_or_redirect, safe_redirect
+from blogging_platform.utils import (
+    RequirePenNameMixin,
+    render_htmx_or_redirect,
+    require_pen_name,
+    safe_redirect,
+)
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Count, F, OuterRef, Prefetch, Q, Subquery
 from django.http import Http404
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 from django_ratelimit.decorators import ratelimit
 from users.models import PenName, UserProfile
 
+from blogging_services.selectors import get_viewable_post_or_404
+from blogging_services.utils import get_follow_context
+from moderation.services import screen_comment
+
+from .comment_service import (
+    build_comment_section_context,
+    create_comment,
+    get_comment_page_number,
+    soft_delete_comment,
+    user_owns_comment,
+)
 from .forms import (
+    CommentForm,
     ConversationStartForm,
     MessageForm,
     PenNamePrivacyForm,
@@ -24,6 +42,7 @@ from .forms import (
 )
 from .models import (
     Block,
+    Comment,
     Conversation,
     ConversationParticipant,
     Follow,
@@ -35,7 +54,6 @@ from .models import (
     can_message,
     has_block_between,
 )
-from blogging_platform.utils import RequirePenNameMixin, require_pen_name
 
 
 @login_required
@@ -717,3 +735,47 @@ def unsubscribe_tag(request, actor_pen_name, tag):
         {"tag": tag_obj, "is_subscribed": False},
         fallback=f"/tags/{tag_obj.name}/",
     )
+
+
+@login_required
+@require_POST
+@ratelimit(key="user", rate="1/s", method="POST", block=True)
+@ratelimit(key="user", rate="20/m", method="POST", block=True)
+@ratelimit(key="user", rate="100/h", method="POST", block=True)
+@require_pen_name
+def comment_create(request, _actor_pen_name, post_id):
+    post_obj = get_viewable_post_or_404(request.user, pk=post_id, record_view=False)
+    form = CommentForm(request.POST, user=request.user)
+    if form.is_valid():
+        try:
+            comment = create_comment(post_obj, request.user, form)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            if screen_comment(comment):
+                messages.info(
+                    request,
+                    "Your comment is held for review because it matched automated screening.",
+                )
+            page_number = get_comment_page_number(comment, request.user)
+            return redirect(
+                f"{comment.post.get_absolute_url()}"
+                f"?comment_page={page_number}#comment-{comment.pk}"
+            )
+    context = build_comment_section_context(request, post_obj, bound_form=form)
+    context["object"] = post_obj
+    context.update(get_follow_context(request.user, post_obj.pen_name))
+    return render(request, "blogging_services/posts/post_detail.html", context)
+
+
+@login_required
+@require_POST
+def comment_delete(request, comment_id):
+    comment = get_object_or_404(
+        Comment.objects.select_related("post"),
+        pk=comment_id,
+    )
+    if not user_owns_comment(comment, request.user):
+        raise PermissionDenied("You can only delete your own comments.")
+    soft_delete_comment(comment)
+    return redirect(f"{comment.post.get_absolute_url()}#comments")

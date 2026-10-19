@@ -1,0 +1,24 @@
+{% if comment_reply_target %}
+  <h3>Reply to {{ comment_reply_target.author.display_nickname }}</h3>
+{% else %}
+  <h3>Add a comment</h3>
+{% endif %}
+<form method="post" action="{% url 'social:comment_create' post_id=object.id %}">
+  {% csrf_token %}
+  {{ form.parent }}
+  {{ form.non_field_errors }}
+  <p>
+    {{ form.body.label_tag }}
+    {{ form.body }}
+    {{ form.body.errors }}
+  </p>
+  <p>
+    {{ form.identity.label_tag }}
+    {{ form.identity }}
+    {{ form.identity.errors }}
+  </p>
+  <button type="submit">Post comment</button>
+  {% if comment_reply_target %}
+    <a href="?comment_page={{ comment_page_obj.number }}#comments">Cancel</a>
+  {% endif %}
+</form>

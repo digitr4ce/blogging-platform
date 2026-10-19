@@ -32,6 +32,8 @@ class EncryptedTextField(models.TextField):
         return decrypted
 
     def get_prep_value(self, value):
+        if value is None:
+            return None
         fernet = Fernet(settings.FERNET_KEY.encode())
         token = fernet.encrypt(value.encode()).decode()
         return token

@@ -9,7 +9,7 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * [~] **Plain-Text Emails & LUKS:** Plain-text email storage protected by disk-level LUKS encryption to support standard auth and password resets.
 * [X] **Slot Locking & Lifecycle:** Account limits enforced across all states (`active` + `archived` + `pending_deletion`). Includes a 30-day soft-deletion cool-down and read-only archiving on subscription downgrades.
 * [x] **Moderation Nuking:** Backend decryption of `encrypted_author_id` on flagged posts allows moderators to identify and ban abusive user clusters site-wide.
-* [~] **Moderation tools:** Automated moderation system, moderation queue, reporting of comments and posts, etc. (!Comments not taken care of.)
+* [~] **Moderation tools:** Automated word-list screening, moderation queue, and reporting/hiding for posts and comments.
 * ## Blog Content Types & Publishing
 
 
@@ -37,8 +37,9 @@ Focus on core pseudonymous publishing, server-managed security, public blog host
 * ## Standard Discussion Layer
 
 * [x] **Private messages:** Encrypted per-conversation messages with inbox per pen_name, threading via parent, and privacy/block handling.
-* [ ] **Threaded Comments:** Standard nested comment section at the bottom of public posts.
-* [ ] **Comment Identity:** Authors choose which active pen name to post under or fall back to a system "Reader" handle.
+* [x] **Threaded Comments:** Standard nested comment section at the bottom of public posts.
+* [x] **Comment Identity:** Authors choose which active pen name to post under.
+* [ ] **Comment History:** Private profile page listing your own comments across posts with links back to each thread, similar to Reddit's comment history.
 
 ---
 

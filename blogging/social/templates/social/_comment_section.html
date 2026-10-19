@@ -1,0 +1,28 @@
+<section id="comments">
+  <h2>Comments{% if comment_count %} ({{ comment_count }}){% endif %}</h2>
+  {% if user.is_authenticated %}
+    {% if comment_form %}
+      {% include "social/_comment_form.html" with form=comment_form %}
+    {% else %}
+      <p>Create or select a pen name to comment.</p>
+    {% endif %}
+  {% else %}
+    <p><a href="{% url 'account_login' %}?next={{ request.path }}">Sign in</a> to join the discussion.</p>
+  {% endif %}
+  {% for comment in comments %}
+    {% include "social/_comment.html" with comment=comment %}
+  {% empty %}
+    <p>No comments yet.</p>
+  {% endfor %}
+  {% if comment_page_obj.has_other_pages %}
+    <p>
+      {% if comment_page_obj.has_previous %}
+        <a href="?comment_page={{ comment_page_obj.previous_page_number }}#comments">Previous</a>
+      {% endif %}
+      Page {{ comment_page_obj.number }} of {{ comment_page_obj.paginator.num_pages }}
+      {% if comment_page_obj.has_next %}
+        <a href="?comment_page={{ comment_page_obj.next_page_number }}#comments">Next</a>
+      {% endif %}
+    </p>
+  {% endif %}
+</section>

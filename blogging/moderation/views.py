@@ -12,7 +12,7 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 from django_ratelimit.decorators import ratelimit
-from social.models import has_block_between
+from social.models import Comment, has_block_between
 from users.models import PenName, SecurityLog
 
 from moderation.forms import ReportForm
@@ -31,16 +31,13 @@ def _get_or_404_by_id(model, target_id, *, select_related=None):
     try:
         queryset = model.objects.all()
         if select_related:
-            queryset = queryset.select_related(select_related)
+            queryset = queryset.select_related(*select_related)
         return queryset.get(id=target_id)
     except (model.DoesNotExist, ValueError, ValidationError):
         raise Http404("Target not found")
 
 
 def _resolve_report_target(target_type, target_id):
-    if target_type == Report.TargetType.COMMENT:
-        # TODO: enable after Comment model lands
-        raise Http404("Comments not yet supported")
     target_config = REPORT_TARGET_REGISTRY.get(target_type)
     if not target_config:
         raise Http404("Invalid target") from None
@@ -91,6 +88,8 @@ def report_target(request, actor_pen_name, target_type, target_id):
             ]
         )
         target_snapshot, target_html = cleaned_text, f"<p>{cleaned_text}</p>"
+        if target_type == Report.TargetType.COMMENT:
+            target_url = target_url or target_object.get_absolute_url()
 
     existing_report = Report.objects.filter(
         reporter=actor_pen_name,
@@ -312,6 +311,24 @@ def _enrich_report_target(report):
 
     if report.target_type == Report.TargetType.CONVERSATION:
         return f"conversation #{target_id_short}", "", ""
+
+    if report.target_type == Report.TargetType.COMMENT:
+        try:
+            reported_comment = Comment.objects.select_related("author", "post").get(
+                id=report.target_id
+            )
+            target_link = (
+                ""
+                if reported_comment.is_hidden
+                else reported_comment.get_absolute_url()
+            )
+            return (
+                f'Comment on "{reported_comment.post.title}"',
+                reported_comment.author.nickname,
+                target_link,
+            )
+        except (Comment.DoesNotExist, ValueError, ValidationError):
+            return f"comment #{target_id_short}", "", ""
 
     return f"{report.target_type} #{target_id_short}", "", ""
 

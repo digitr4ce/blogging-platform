@@ -1,0 +1,36 @@
+<article id="comment-{{ comment.id }}">
+  <p>
+    <small>
+      {% if comment.is_deleted %}
+        [deleted]
+      {% elif comment.is_hidden %}
+        [removed]
+      {% elif comment.author %}
+        {% include "blogging_services/_pen_link.html" with pen_name=comment.author %}
+      {% else %}
+        [deleted]
+      {% endif %}
+      <time datetime="{{ comment.created_at|date:'c' }}">{{ comment.created_at|date:"M j, Y H:i" }}</time>
+    </small>
+  </p>
+  {% if comment.is_deleted or comment.is_hidden %}
+    <p><em>This comment is no longer available.</em></p>
+  {% else %}
+    <div>{{ comment.body|linebreaks }}</div>
+  {% endif %}
+  <p>
+    {% if comment_form and not comment.is_deleted and not comment.is_hidden %}
+      <a href="?reply_to={{ comment.id }}&comment_page={{ comment_page_obj.number }}#comments">Reply</a>
+      <a href="{% url 'moderation:report_target' target_type='comment' target_id=comment.id %}">Report</a>
+    {% endif %}
+    {% if comment.can_delete %}
+      <form method="post" action="{% url 'social:comment_delete' comment.id %}">
+        {% csrf_token %}
+        <button type="submit">Delete</button>
+      </form>
+    {% endif %}
+  </p>
+  {% for child in comment.children %}
+    {% include "social/_comment.html" with comment=child %}
+  {% endfor %}
+</article>
