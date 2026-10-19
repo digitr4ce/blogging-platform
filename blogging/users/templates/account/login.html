@@ -1,0 +1,14 @@
+{% extends "blogging_services/_base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block content %}
+  <h1>Sign In</h1>
+  <form method="post" action="{% url 'account_login' %}">
+    {% csrf_token %}
+    {{ form.as_p }}
+    {{ redirect_field }}
+    <button type="submit">Sign In</button>
+  </form>
+  <p><a href="{% url 'account_reset_password' %}">Forgot password?</a></p>
+  {% include "socialaccount/snippets/login.html" %}
+  <p>No account? <a href="{% url 'account_signup' %}">Sign up</a>.</p>
+{% endblock %}

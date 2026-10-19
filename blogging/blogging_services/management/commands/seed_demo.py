@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from allauth.account.models import EmailAddress
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
@@ -38,11 +39,22 @@ class Command(BaseCommand):
         ]
         pen_names = {}
         for username, nickname, bio, privacy in seeds:
-            user, created = User.objects.get_or_create(username=username)
+            email = f"{username}@example.com"
+            user, created = User.objects.get_or_create(
+                username=username, defaults={"email": email}
+            )
+            if not created and user.email != email:
+                user.email = email
+                user.save(update_fields=["email"])
             if created:
                 user.set_password("password123")
                 user.save()
                 self.stdout.write(f"Created user {username} / password123")
+            EmailAddress.objects.update_or_create(
+                user=user,
+                email=email,
+                defaults={"verified": True, "primary": True},
+            )
             pen_name, _ = PenName.objects.update_or_create(
                 nickname=nickname,
                 defaults={
@@ -173,5 +185,8 @@ class Command(BaseCommand):
             )
 
         self.stdout.write(
-            self.style.SUCCESS("Seed done. Log in as alice/bob/carol with password123.")
+            self.style.SUCCESS(
+                "Seed done. Log in as alice/bob/carol with password123 or "
+                "<name>-seed_script@example.com."
+            )
         )

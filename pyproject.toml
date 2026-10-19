@@ -8,6 +8,7 @@ dependencies = [
     "better-profanity>=0.7.0",
     "cryptography>=50.0.1",
     "django>=6.1",
+    "django-allauth[socialaccount]>=65.20.0",
     "django-environ>=0.14.0",
     "django-htmx>=1.29.0",
     "django-prose-editor[sanitize]>=0.27.2",

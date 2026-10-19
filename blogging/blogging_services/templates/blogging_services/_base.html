@@ -36,13 +36,18 @@
             <noscript><button type="submit">Switch</button></noscript>
           </form>
         {% endif %}
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
+        <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button type="submit">Sign out</button></form>
       {% else %}
-        <a href="{% url 'login' %}">Sign in</a>
-        <a href="{% url 'register' %}">Create an Account</a>
+        <a href="{% url 'account_login' %}">Sign in</a>
+        <a href="{% url 'account_signup' %}">Create an Account</a>
       {% endif %}
     </nav>
     <main>
+      {% if messages %}
+        <ul class="messages">
+          {% for message in messages %}<li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>{% endfor %}
+        </ul>
+      {% endif %}
       {% block content %}{% endblock %}
     </main>
     {% block extra_js %}{% endblock %}
